@@ -28,6 +28,12 @@ export default function LandingPage() {
             >
               Open Developer Onboarding
             </Link>
+            <Link
+              to="/my-reports"
+              className="inline-flex items-center min-h-[44px] px-5 rounded-lg border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50"
+            >
+              My Submitted Reports
+            </Link>
           </div>
         ) : (
           <PiSignInButton />
