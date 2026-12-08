@@ -3,6 +3,8 @@
 from pathlib import Path
 from typing import Protocol
 
+from app.shared.config import Settings
+
 
 class StorageService(Protocol):
     """Storage abstraction enabling seamless swap between local disk and S3/R2."""
@@ -50,3 +52,8 @@ class LocalStorageService:
         target = self._resolve_safe_path(key)
         if target.exists():
             target.unlink()
+
+
+def get_storage_service(settings: Settings) -> StorageService:
+    """Instantiate configured storage backend (local disk for MVP)."""
+    return LocalStorageService(settings.local_upload_dir)

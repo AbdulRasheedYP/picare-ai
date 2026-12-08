@@ -11,11 +11,13 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.identity.router import build_identity_router
+from app.modules.reporting.router import router as reporting_router
 from app.modules.tenancy.contracts import list_user_org_memberships
 from app.modules.tenancy.router import router as tenancy_router
 from app.shared.config import Settings, get_settings
 from app.shared.database import check_database_health, get_db_session
 from app.shared.errors import register_exception_handlers
+from app.shared.events import EventBus
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{cfg.api_v1_prefix}/openapi.json",
     )
     app.state.settings = cfg
+    app.state.event_bus = EventBus()
     app.state.org_membership_lookup = list_user_org_memberships
 
     app.add_middleware(
@@ -72,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(build_identity_router(cfg), prefix=cfg.api_v1_prefix)
     app.include_router(tenancy_router, prefix=cfg.api_v1_prefix)
+    app.include_router(reporting_router, prefix=cfg.api_v1_prefix)
 
     @app.get(
         f"{cfg.api_v1_prefix}/health",
