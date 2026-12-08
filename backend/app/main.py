@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.identity.router import build_identity_router
 from app.shared.config import Settings, get_settings
 from app.shared.database import check_database_health, get_db_session
 from app.shared.errors import register_exception_handlers
@@ -26,9 +27,10 @@ class HealthResponse(BaseModel):
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Validate startup security invariants before serving requests."""
-    get_settings()
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Ensure settings are loaded and validated before serving requests."""
+    if not hasattr(app.state, "settings"):
+        app.state.settings = get_settings()
     yield
 
 
@@ -43,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=f"{cfg.api_v1_prefix}/docs",
         openapi_url=f"{cfg.api_v1_prefix}/openapi.json",
     )
+    app.state.settings = cfg
 
     app.add_middleware(
         CORSMiddleware,
@@ -64,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     register_exception_handlers(app)
+    app.include_router(build_identity_router(cfg), prefix=cfg.api_v1_prefix)
 
     @app.get(
         f"{cfg.api_v1_prefix}/health",
