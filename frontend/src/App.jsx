@@ -10,6 +10,7 @@ import MyReportsPage from './pages/MyReportsPage';
 import OnboardingPage from './pages/OnboardingPage';
 import PrivacyPage from './pages/PrivacyPage';
 import ReportingPortalPage from './pages/ReportingPortalPage';
+import SettingsPage from './pages/SettingsPage';
 import TrackReportPage from './pages/TrackReportPage';
 
 export function AppRoutes() {
@@ -19,6 +20,7 @@ export function AppRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/directory" element={<EcosystemDirectoryPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/apps/:appId/settings" element={<AppSettingsPage />} />
         <Route path="/apps/:appId/dashboard" element={<DeveloperDashboardPage />} />
         <Route path="/apps/:appId/incidents/:incidentId" element={<IncidentWorkspacePage />} />

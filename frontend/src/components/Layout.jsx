@@ -75,6 +75,23 @@ function NavIcon({ name }) {
           <circle cx="12" cy="12" r="3" />
         </svg>
       );
+    case 'users':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M17 20h5v-2a4 4 0 00-4-4h-1m-4 6H2v-2a4 4 0 014-4h7a4 4 0 014 4v2zm-6-9a4 4 0 110-8 4 4 0 010 8zm6-1a3 3 0 100-6 3 3 0 000 6z"
+          />
+        </svg>
+      );
+    case 'billing':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M2 10h20" />
+        </svg>
+      );
     default:
       return (
         <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -135,6 +152,12 @@ function getPageLabel(pathname, search) {
   if (pathname.startsWith('/my-reports') || pathname.startsWith('/track/')) {
     return 'Pioneer Issue Tracking';
   }
+  if (pathname.startsWith('/settings')) {
+    const tab = new URLSearchParams(search).get('tab');
+    if (tab === 'roles') return 'Settings · Team & Roles';
+    if (tab === 'billing') return 'Settings · Plan & Pi Billing';
+    return 'Settings · General & App';
+  }
   if (pathname.includes('/incidents/')) return 'AI Incident Workspace';
   if (pathname.includes('/settings')) return 'Application Settings & Pi Plan';
   if (pathname.includes('/dashboard')) return 'Developer Reliability Dashboard';
@@ -177,7 +200,9 @@ export default function Layout({ children }) {
   const effectiveAppId = routeAppId || sidebarApps[0]?.id || null;
   const effectiveApp = sidebarApps.find((a) => a.id === effectiveAppId) || sidebarApps[0] || null;
   const dashboardHref = effectiveAppId ? `/apps/${effectiveAppId}/dashboard` : '/';
-  const directoryTab = new URLSearchParams(search).get('tab') || 'apps';
+  const currentTab = new URLSearchParams(search).get('tab');
+  const directoryTab = currentTab || 'apps';
+  const settingsTab = currentTab || 'general';
 
   const workspaceMenu = [
     {
@@ -196,22 +221,15 @@ export default function Layout({ children }) {
           },
         ]
       : []),
+    ...(user
+      ? [{ id: 'my-reports', to: '/my-reports', label: 'My Reports', icon: 'reports' }]
+      : []),
     {
       id: 'onboarding',
       to: '/onboarding',
       label: 'Onboarding',
       icon: 'onboarding',
     },
-    ...(effectiveAppId
-      ? [
-          {
-            id: 'settings',
-            to: `/apps/${effectiveAppId}/settings`,
-            label: 'App Settings',
-            icon: 'settings',
-          },
-        ]
-      : []),
   ];
 
   const ecosystemMenu = [
@@ -220,10 +238,10 @@ export default function Layout({ children }) {
     { id: 'dir-leaders', to: '/directory?tab=leaderboard', label: 'Bug Hunters', icon: 'trophy' },
   ];
 
-  const accountMenu = [
-    ...(user
-      ? [{ id: 'my-reports', to: '/my-reports', label: 'My Reports', icon: 'reports' }]
-      : []),
+  const settingsMenu = [
+    { id: 'set-general', to: '/settings', label: 'General & App', icon: 'settings' },
+    { id: 'set-roles', to: '/settings?tab=roles', label: 'Team & Roles', icon: 'users' },
+    { id: 'set-billing', to: '/settings?tab=billing', label: 'Plan & Pi Billing', icon: 'billing' },
     { id: 'privacy', to: '/privacy', label: 'Privacy', icon: 'privacy' },
   ];
 
@@ -235,8 +253,15 @@ export default function Layout({ children }) {
           : pathname === '/';
       case 'workspaces':
         return pathname === '/';
-      case 'settings':
-        return /^\/apps\/[^/]+\/settings/.test(pathname);
+      case 'set-general':
+        return (
+          (pathname === '/settings' && settingsTab === 'general') ||
+          /^\/apps\/[^/]+\/settings/.test(pathname)
+        );
+      case 'set-roles':
+        return pathname === '/settings' && settingsTab === 'roles';
+      case 'set-billing':
+        return pathname === '/settings' && settingsTab === 'billing';
       case 'dir-apps':
         return pathname === '/directory' && directoryTab === 'apps';
       case 'dir-pulse':
@@ -294,9 +319,9 @@ export default function Layout({ children }) {
 
           <div className="space-y-1 pt-2 border-t border-slate-100">
             <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Pioneer &amp; Trust
+              Settings
             </p>
-            {accountMenu.map((item) => renderLink(item, false))}
+            {settingsMenu.map((item) => renderLink(item, false))}
           </div>
         </nav>
 
@@ -369,7 +394,7 @@ export default function Layout({ children }) {
                 {ecosystemMenu.map((item) => renderLink(item, true))}
               </div>
               <div className="space-y-1 pt-2 border-t border-slate-100">
-                {accountMenu.map((item) => renderLink(item, true))}
+                {settingsMenu.map((item) => renderLink(item, true))}
               </div>
               {user && (
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">

@@ -2,6 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { inviteOrgMember, listOrgMembers, updateMemberRole } from '../../api/tenancyApi';
 import { ErrorBanner, LoadingState } from '../../components/EmptyState';
 
+const ROLE_STYLE = {
+  owner: 'bg-purple-100 text-purple-800 border-purple-200',
+  admin: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  developer: 'bg-brand-50 text-brand-700 border-brand-200',
+  viewer: 'bg-slate-100 text-slate-700 border-slate-200',
+};
+
 export default function TeamMembersPanel({ organizationId, callerRole }) {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -62,9 +69,9 @@ export default function TeamMembersPanel({ organizationId, callerRole }) {
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm">
+    <section className="ui-card p-5 space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">Team Members & Roles</h2>
+        <h2 className="text-base font-bold text-slate-900">Team Members &amp; Roles</h2>
         <p className="text-xs text-slate-600 mt-0.5">
           Invited Pioneers must sign in to PiCare AI at least once before joining.
         </p>
@@ -119,16 +126,29 @@ export default function TeamMembersPanel({ organizationId, callerRole }) {
       <ul className="divide-y divide-slate-200">
         {members.map((member) => (
           <li key={member.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-sm font-medium text-slate-900">@{member.pi_username}</p>
-              <p className="text-xs text-slate-500 capitalize">{member.role}</p>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold uppercase text-slate-700">
+                {member.pi_username?.[0] || 'P'}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-mono font-semibold text-slate-900 truncate">
+                  @{member.pi_username}
+                </p>
+                <span
+                  className={`inline-flex mt-0.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    ROLE_STYLE[member.role] || ROLE_STYLE.viewer
+                  }`}
+                >
+                  {member.role}
+                </span>
+              </div>
             </div>
             {canManage && member.role !== 'owner' && (
               <select
                 aria-label={`Role for ${member.pi_username}`}
                 value={member.role}
                 onChange={(e) => handleRoleChange(member.id, e.target.value)}
-                className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium"
+                className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold leading-snug"
               >
                 <option value="developer">Developer</option>
                 <option value="viewer">Viewer</option>

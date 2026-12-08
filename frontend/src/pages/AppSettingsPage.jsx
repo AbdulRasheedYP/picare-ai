@@ -5,6 +5,7 @@ import { ErrorBanner, LoadingState } from '../components/EmptyState';
 import PiSignInButton from '../components/PiSignInButton';
 import { useAuth } from '../context/AuthContext';
 import PiProUpgradeCard from '../features/onboarding/PiProUpgradeCard';
+import RolePermissionsMatrix from '../features/onboarding/RolePermissionsMatrix';
 import TeamMembersPanel from '../features/onboarding/TeamMembersPanel';
 
 export default function AppSettingsPage() {
@@ -113,116 +114,116 @@ export default function AppSettingsPage() {
 
       <ErrorBanner message={error} onRetry={loadApp} />
 
-      <form
-        onSubmit={handleSave}
-        className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm"
-      >
-        <h2 className="text-base font-semibold text-slate-900">Application Configuration</h2>
+      <div className="grid gap-5 lg:grid-cols-12 items-start">
+        <div className="lg:col-span-6 space-y-5 min-w-0">
+          <form onSubmit={handleSave} className="ui-card p-5 space-y-4">
+            <h2 className="text-base font-bold text-slate-900">Application Configuration</h2>
 
-        <div>
-          <label htmlFor="settings-name" className="block text-xs font-medium text-slate-700">
-            Application Name
-          </label>
-          <input
-            id="settings-name"
-            type="text"
-            disabled={!canEdit}
-            required
-            minLength={2}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm disabled:bg-slate-100"
+            <div>
+              <label htmlFor="settings-name" className="block text-xs font-medium text-slate-700">
+                Application Name
+              </label>
+              <input
+                id="settings-name"
+                type="text"
+                disabled={!canEdit}
+                required
+                minLength={2}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="ui-input mt-1"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="settings-desc" className="block text-xs font-medium text-slate-700">
+                Description
+              </label>
+              <textarea
+                id="settings-desc"
+                rows={3}
+                disabled={!canEdit}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-300 p-3 text-sm disabled:bg-slate-100"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="settings-url" className="block text-xs font-medium text-slate-700">
+                Pi App / PiNet URL
+              </label>
+              <input
+                id="settings-url"
+                type="url"
+                disabled={!canEdit}
+                value={piAppUrl}
+                onChange={(e) => setPiAppUrl(e.target.value)}
+                className="ui-input mt-1"
+              />
+            </div>
+
+            <label className="flex items-center gap-3 min-h-[44px] text-sm text-slate-700">
+              <input
+                type="checkbox"
+                disabled={!canEdit}
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="h-5 w-5 rounded border-slate-300"
+              />
+              <span>Reporting Portal active (accepting customer issue reports)</span>
+            </label>
+
+            {savedMsg && <p className="text-xs font-medium text-emerald-700">{savedMsg}</p>}
+
+            {canEdit && (
+              <button type="submit" disabled={saving} className="ui-btn-primary text-xs px-5">
+                {saving ? 'Saving...' : 'Save Settings'}
+              </button>
+            )}
+          </form>
+
+          <section className="ui-card p-5 space-y-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Embed Support Link in Your Pi App
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Drop this zero-SDK link in your Pi App footer or Help menu.
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-950 text-slate-100 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <code className="text-xs font-mono text-brand-300 break-all flex-1 min-w-0">
+                {`<a href="${app.reporting_url}" target="_blank" rel="noopener noreferrer">Report Bug & Check Live Status on PiCare AI</a>`}
+              </code>
+              <button
+                type="button"
+                onClick={async () => {
+                  const snippet = `<a href="${app.reporting_url}" target="_blank" rel="noopener noreferrer">Report Bug & Check Live Status on PiCare AI</a>`;
+                  await navigator.clipboard?.writeText(snippet);
+                  setCopiedEmbed(true);
+                  setTimeout(() => setCopiedEmbed(false), 2000);
+                }}
+                className="min-h-[44px] shrink-0 px-3.5 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700"
+              >
+                {copiedEmbed ? 'Copied Snippet!' : 'Copy HTML Snippet'}
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div className="lg:col-span-6 space-y-5 min-w-0">
+          <PiProUpgradeCard
+            organizationId={app.organization_id}
+            organizationName={orgMembership?.name}
+            currentPlan={orgMembership?.plan || 'free'}
           />
+
+          <TeamMembersPanel organizationId={app.organization_id} callerRole={callerRole} />
+
+          <RolePermissionsMatrix />
         </div>
-
-        <div>
-          <label htmlFor="settings-desc" className="block text-xs font-medium text-slate-700">
-            Description
-          </label>
-          <textarea
-            id="settings-desc"
-            rows={3}
-            disabled={!canEdit}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm disabled:bg-slate-100"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="settings-url" className="block text-xs font-medium text-slate-700">
-            Pi App / PiNet URL
-          </label>
-          <input
-            id="settings-url"
-            type="url"
-            disabled={!canEdit}
-            value={piAppUrl}
-            onChange={(e) => setPiAppUrl(e.target.value)}
-            className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm disabled:bg-slate-100"
-          />
-        </div>
-
-        <label className="flex items-center gap-3 min-h-[44px] text-sm text-slate-700">
-          <input
-            type="checkbox"
-            disabled={!canEdit}
-            checked={isActive}
-            onChange={(e) => setIsActive(e.target.checked)}
-            className="h-5 w-5 rounded border-slate-300"
-          />
-          <span>Reporting Portal active (accepting customer issue reports)</span>
-        </label>
-
-        {savedMsg && <p className="text-xs font-medium text-emerald-700">{savedMsg}</p>}
-
-        {canEdit && (
-          <button
-            type="submit"
-            disabled={saving}
-            className="min-h-[44px] px-5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Settings'}
-          </button>
-        )}
-      </form>
-
-      <PiProUpgradeCard
-        organizationId={app.organization_id}
-        organizationName={orgMembership?.name}
-        currentPlan={orgMembership?.plan || 'free'}
-      />
-
-      <section className="ui-card p-6 space-y-3">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">
-            Embed Support &amp; Live Status Link in Your Pi App
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Drop this zero-SDK link in your Pi App footer or Help menu so Pioneers can check live
-            status and submit screenshots.
-          </p>
-        </div>
-        <div className="rounded-xl bg-slate-950 text-slate-100 p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <code className="text-xs font-mono text-brand-300 break-all flex-1 min-w-0">
-            {`<a href="${app.reporting_url}" target="_blank" rel="noopener noreferrer">Report Bug & Check Live Status on PiCare AI</a>`}
-          </code>
-          <button
-            type="button"
-            onClick={async () => {
-              const snippet = `<a href="${app.reporting_url}" target="_blank" rel="noopener noreferrer">Report Bug & Check Live Status on PiCare AI</a>`;
-              await navigator.clipboard?.writeText(snippet);
-              setCopiedEmbed(true);
-              setTimeout(() => setCopiedEmbed(false), 2000);
-            }}
-            className="min-h-[44px] shrink-0 px-3.5 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700"
-          >
-            {copiedEmbed ? 'Copied Snippet!' : 'Copy HTML Snippet'}
-          </button>
-        </div>
-      </section>
-
-      <TeamMembersPanel organizationId={app.organization_id} callerRole={callerRole} />
+      </div>
     </div>
   );
 }
