@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { listOrgApplications } from '../api/tenancyApi';
 import { useAuth } from '../context/AuthContext';
 
 function NavIcon({ name }) {
@@ -121,31 +122,80 @@ function getPageLabel(pathname) {
 }
 
 export default function Layout({ children }) {
-  const { user, signOut } = useAuth();
+  const { user, organizations, signOut } = useAuth();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarApps, setSidebarApps] = useState([]);
 
   const appMatch = pathname.match(/^\/apps\/([^/]+)/);
-  const activeAppId = appMatch?.[1] || null;
+  const routeAppId = appMatch?.[1] || null;
+  const primaryOrgId = organizations?.[0]?.organization_id || null;
+
+  useEffect(() => {
+    if (!user || !primaryOrgId) {
+      setSidebarApps([]);
+      return;
+    }
+    let mounted = true;
+    listOrgApplications(primaryOrgId)
+      .then((list) => {
+        if (mounted) {
+          setSidebarApps(Array.isArray(list) ? list : []);
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setSidebarApps([]);
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [user, primaryOrgId]);
+
+  const effectiveAppId = routeAppId || sidebarApps[0]?.id || null;
+  const effectiveApp = sidebarApps.find((a) => a.id === effectiveAppId) || sidebarApps[0] || null;
+
+  const dashboardHref = effectiveAppId ? `/apps/${effectiveAppId}/dashboard` : '/';
 
   const primaryNav = [
-    { to: '/', label: user ? 'Workspace Hub' : 'Home', icon: 'home', exact: true },
+    {
+      to: dashboardHref,
+      label: 'Dashboard',
+      icon: 'dashboard',
+      matchPaths: ['/apps/', ...(effectiveAppId ? [] : ['/'])],
+      exact: !effectiveAppId,
+    },
+    ...(effectiveAppId ? [{ to: '/', label: 'Workspace Hub', icon: 'home', exact: true }] : []),
     { to: '/directory', label: 'Directory', icon: 'directory' },
     ...(user ? [{ to: '/my-reports', label: 'My Reports', icon: 'reports' }] : []),
     { to: '/onboarding', label: 'Onboarding', icon: 'onboarding' },
     { to: '/privacy', label: 'Privacy', icon: 'privacy' },
   ];
 
-  const appNav = activeAppId
+  const appNav = effectiveAppId
     ? [
-        { to: `/apps/${activeAppId}/dashboard`, label: 'App Dashboard', icon: 'dashboard' },
-        { to: `/apps/${activeAppId}/settings`, label: 'App Settings', icon: 'settings' },
+        ...(effectiveApp?.reporting_slug
+          ? [
+              {
+                to: `/report/${effectiveApp.reporting_slug}`,
+                label: 'Live App Portal',
+                icon: 'directory',
+              },
+            ]
+          : []),
+        { to: `/apps/${effectiveAppId}/settings`, label: 'App Settings', icon: 'settings' },
       ]
     : [];
 
   const isActive = (item) => {
     if (item.exact) {
       return pathname === item.to;
+    }
+    if (item.label === 'Dashboard') {
+      return pathname === '/' && !effectiveAppId
+        ? true
+        : /^\/apps\/[^/]+\/(dashboard|incidents)/.test(pathname);
     }
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
   };
@@ -189,8 +239,8 @@ export default function Layout({ children }) {
 
           {appNav.length > 0 && (
             <div className="space-y-1 pt-3 border-t border-slate-100">
-              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Active App
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                {effectiveApp?.name || 'Active App'}
               </p>
               {appNav.map((item) => renderLink(item, false))}
             </div>

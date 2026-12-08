@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { approvePiPayment, completePiPayment, simulateDevPayment } from '../api/paymentsApi';
 import { getPortalDirectory, nominateCommunityApp } from '../api/reportingApi';
 import {
@@ -37,8 +37,14 @@ const HUNTER_TIER_STYLE = {
   'Bronze Scout': 'bg-orange-50 text-orange-800 border-orange-200',
 };
 
+const VALID_TABS = new Set(['apps', 'pulse', 'leaderboard']);
+
 export default function EcosystemDirectoryPage() {
   const { user, devMockEnabled } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = VALID_TABS.has(searchParams.get('tab')) ? searchParams.get('tab') : 'apps';
+
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [directory, setDirectory] = useState(null);
   const [search, setSearch] = useState('');
   const [proOnly, setProOnly] = useState(false);
@@ -71,6 +77,15 @@ export default function EcosystemDirectoryPage() {
   useEffect(() => {
     loadDirectory();
   }, [loadDirectory]);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    if (tabId === 'apps') {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ tab: tabId }, { replace: true });
+    }
+  };
 
   const handleBoostApp = async (app) => {
     if (!user) {
@@ -173,6 +188,7 @@ export default function EcosystemDirectoryPage() {
       setNomDesc('');
       setShowNominateForm(false);
       await loadDirectory();
+      handleTabChange('apps');
     } catch (err) {
       setNomError(err.message || 'Unable to nominate this Pi app.');
     } finally {
@@ -184,7 +200,8 @@ export default function EcosystemDirectoryPage() {
     return <LoadingState message="Loading Pi Ecosystem Reliability Directory..." />;
   }
 
-  const apps = (directory?.apps || []).filter((app) => {
+  const allApps = directory?.apps || [];
+  const filteredApps = allApps.filter((app) => {
     if (proOnly && app.plan !== 'pro') {
       return false;
     }
@@ -211,7 +228,6 @@ export default function EcosystemDirectoryPage() {
   const hunters = directory?.top_bug_hunters || [];
   const livePulse = directory?.live_pulse || [];
 
-  const allApps = directory?.apps || [];
   const operationalCnt = allApps.filter(
     (a) => (a.health_status || 'operational') === 'operational',
   ).length;
@@ -237,22 +253,33 @@ export default function EcosystemDirectoryPage() {
       colorClass: a.resolution_rate_pct >= 75 ? 'bg-emerald-500' : 'bg-brand-600',
     }));
 
+  const subTabs = [
+    { id: 'apps', label: 'Apps Directory', count: allApps.length },
+    { id: 'pulse', label: 'Live Pulse & Insights', count: livePulse.length },
+    { id: 'leaderboard', label: 'Bug Hunter Leaderboard', count: hunters.length },
+  ];
+
   return (
-    <div className="space-y-5">
-      <section className="ui-card p-4 sm:p-6 bg-gradient-to-br from-white to-brand-50/40 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1 max-w-2xl">
-            <span className="inline-flex items-center rounded-full bg-brand-50 border border-brand-100 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
-              Pi Ecosystem Live Transparency
-            </span>
+    <div className="space-y-4">
+      <section className="ui-card p-4 sm:p-5 bg-gradient-to-br from-white to-brand-50/40 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
               Pi App Reliability Directory
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Inspect live health, compare resolution speed, confirm active bugs, and earn Bug
-              Hunter ranks.
-            </p>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-semibold text-slate-800 tabular-nums">
+                {summary.active_apps} Apps
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-semibold text-brand-700 tabular-nums">
+                {summary.total_reports} Reports
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-semibold text-emerald-700 tabular-nums">
+                {summary.total_resolved_incidents} Fixed
+              </span>
+            </div>
           </div>
+
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -339,81 +366,54 @@ export default function EcosystemDirectoryPage() {
           </div>
         )}
 
-        {nominatedApp && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
-            <span>
-              <strong>{nominatedApp.name}</strong> is now live in the Ecosystem Directory! Pioneers
-              can submit issues &amp; status updates immediately.
-            </span>
-            <Link
-              to={`/report/${nominatedApp.reporting_slug}`}
-              className="font-bold text-emerald-800 hover:underline"
-            >
-              Open Live Pulse &amp; Report →
-            </Link>
-          </div>
-        )}
-
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-            <p className="text-[10px] font-semibold uppercase text-slate-500">Active Pi Apps</p>
-            <p className="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums">
-              {summary.active_apps}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-            <p className="text-[10px] font-semibold uppercase text-slate-500">Reports Analyzed</p>
-            <p className="text-lg sm:text-xl font-extrabold text-brand-700 tabular-nums">
-              {summary.total_reports}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-            <p className="text-[10px] font-semibold uppercase text-slate-500">Issues Resolved</p>
-            <p className="text-lg sm:text-xl font-extrabold text-emerald-700 tabular-nums">
-              {summary.total_resolved_incidents}
-            </p>
-          </div>
+        <div
+          aria-label="Directory Sub-Menu"
+          role="tablist"
+          className="flex flex-wrap gap-2 pt-2 border-t border-slate-200/70"
+        >
+          {subTabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleTabChange(tab.id)}
+                className={`inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl text-xs font-semibold border transition ${
+                  active
+                    ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <div className="ui-card p-4 flex items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
-              Ecosystem Resolution Score
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              {totalResolvedAll} fixed vs {totalOpenAll} open across active Pi apps
-            </p>
-            <p className="text-xs font-semibold text-emerald-700 pt-1">
-              {overallFixRate >= 60 ? 'Strong Reliability Trend' : 'Active Triage Underway'}
-            </p>
-          </div>
-          <RadialProgressRing
-            value={overallFixRate}
-            label="Ecosystem Fix Rate"
-            size={76}
-            strokeColor="#059669"
-          />
+      {nominatedApp && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+          <span>
+            <strong>{nominatedApp.name}</strong> is now live in the Ecosystem Directory! Pioneers
+            can submit issues &amp; status updates immediately.
+          </span>
+          <Link
+            to={`/report/${nominatedApp.reporting_slug}`}
+            className="font-bold text-emerald-800 hover:underline"
+          >
+            Open Live Pulse &amp; Report →
+          </Link>
         </div>
-
-        <DonutBreakdownChart
-          title="App Health Mix"
-          subtitle="Live operational status breakdown"
-          centerLabel="Apps"
-          segments={[
-            { label: 'Operational', value: operationalCnt, color: '#059669' },
-            { label: 'Investigating', value: investigatingCnt, color: '#d97706' },
-            { label: 'Critical', value: criticalCnt, color: '#dc2626' },
-          ]}
-        />
-
-        <HorizontalBarChart
-          title="Top Resolution Rates"
-          subtitle="Percentage of incidents fixed per app"
-          items={topResolutionBars}
-        />
-      </section>
+      )}
 
       <ErrorBanner message={error} onRetry={loadDirectory} />
       {boostNotice && (
@@ -422,70 +422,71 @@ export default function EcosystemDirectoryPage() {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12 items-start">
-        <div className="lg:col-span-8 space-y-4">
-          <div className="ui-card p-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <input
-                type="search"
-                aria-label="Search Pi apps"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search Pi apps..."
-                className="ui-input flex-1 min-w-[200px]"
-              />
-              <label className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs font-semibold text-slate-700 cursor-pointer">
+      {activeTab === 'apps' && (
+        <section className="space-y-4">
+          <div className="ui-card p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+            <input
+              type="search"
+              aria-label="Search Pi apps"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search Pi apps..."
+              className="ui-input flex-1 min-w-[180px]"
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="App status filter"
+              >
+                {[
+                  { key: 'all', label: 'All' },
+                  { key: 'claimed', label: 'Claimed' },
+                  { key: 'unclaimed', label: 'Unclaimed' },
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setClaimFilter(opt.key)}
+                    className={`min-h-[36px] rounded-lg px-2.5 text-xs font-semibold border transition ${
+                      claimFilter === opt.key
+                        ? 'bg-brand-50 border-brand-300 text-brand-700'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <label className="inline-flex items-center gap-1.5 min-h-[36px] px-2 text-xs font-semibold text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={proOnly}
                   onChange={(e) => setProOnly(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-300 text-brand-600"
                 />
-                <span>PRO Verified Only</span>
+                <span>PRO Only</span>
               </label>
-            </div>
-
-            <div
-              className="flex flex-wrap items-center gap-2"
-              role="group"
-              aria-label="App status filter"
-            >
-              {[
-                { key: 'all', label: 'All Apps' },
-                { key: 'claimed', label: 'Developer Claimed' },
-                { key: 'unclaimed', label: 'Community Tracked (Unclaimed)' },
-              ].map((opt) => (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setClaimFilter(opt.key)}
-                  className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold border transition ${
-                    claimFilter === opt.key
-                      ? 'bg-brand-50 border-brand-300 text-brand-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
             </div>
           </div>
 
-          {apps.length === 0 ? (
+          {filteredApps.length === 0 ? (
             <EmptyState
               title="No matching Pi apps found"
-              description="Register your Pi application in the 4-step Onboarding Wizard to showcase it here."
+              description="Try clearing your search or nominate any Pi app using the button above."
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {apps.map((app) => {
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredApps.map((app) => {
                 const health = HEALTH_PILL[app.health_status] || HEALTH_PILL.operational;
                 return (
                   <article
                     key={app.id}
-                    className="ui-card min-w-0 p-5 space-y-4 flex flex-col justify-between transition hover:shadow-elevated"
+                    className="ui-card min-w-0 p-4 sm:p-5 space-y-3.5 flex flex-col justify-between transition hover:shadow-elevated"
                   >
-                    <div className="space-y-3 min-w-0">
+                    <div className="space-y-2.5 min-w-0">
                       <div className="flex items-start justify-between gap-2 min-w-0">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -516,14 +517,14 @@ export default function EcosystemDirectoryPage() {
                         </span>
                       </div>
 
-                      <p className="text-sm text-slate-600 line-clamp-2 min-h-[2.5rem]">
+                      <p className="text-xs sm:text-sm text-slate-600 line-clamp-2 min-h-[2.25rem]">
                         {app.description || 'Active Pi Application Reporting Portal'}
                       </p>
 
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-500 font-medium">Resolution Rate</span>
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-slate-800 tabular-nums">
                             {app.resolution_rate_pct}%
                           </span>
                         </div>
@@ -543,7 +544,7 @@ export default function EcosystemDirectoryPage() {
                     <div className="flex flex-wrap gap-2 pt-1">
                       <Link
                         to={`/report/${app.reporting_slug}`}
-                        className="ui-btn-primary text-xs px-3.5 flex-1 text-center"
+                        className="ui-btn-primary text-xs px-3 flex-1 text-center"
                       >
                         Live Pulse &amp; Report
                       </Link>
@@ -570,68 +571,116 @@ export default function EcosystemDirectoryPage() {
               })}
             </div>
           )}
-        </div>
+        </section>
+      )}
 
-        <aside className="lg:col-span-4 space-y-4">
-          {livePulse.length > 0 && (
-            <div className="ui-card p-5 space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900">Live Ecosystem Pulse</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Real-time alerts &amp; verified fixes across Pi apps
-                  </p>
-                </div>
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+      {activeTab === 'pulse' && (
+        <section className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="ui-card p-4 flex items-center justify-between gap-4">
+              <div className="space-y-1 min-w-0">
+                <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                  Ecosystem Resolution Score
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  {totalResolvedAll} fixed vs {totalOpenAll} open across active Pi apps
+                </p>
+                <p className="text-xs font-semibold text-emerald-700 pt-1">
+                  {overallFixRate >= 60 ? 'Strong Reliability Trend' : 'Active Triage Underway'}
+                </p>
               </div>
+              <RadialProgressRing
+                value={overallFixRate}
+                label="Ecosystem Fix Rate"
+                size={76}
+                strokeColor="#059669"
+              />
+            </div>
 
-              <ul className="space-y-2.5">
-                {livePulse.slice(0, 4).map((evt) => {
+            <DonutBreakdownChart
+              title="App Health Mix"
+              subtitle="Live operational status breakdown"
+              centerLabel="Apps"
+              segments={[
+                { label: 'Operational', value: operationalCnt, color: '#059669' },
+                { label: 'Investigating', value: investigatingCnt, color: '#d97706' },
+                { label: 'Critical', value: criticalCnt, color: '#dc2626' },
+              ]}
+            />
+
+            <HorizontalBarChart
+              title="Top Resolution Rates"
+              subtitle="Percentage of incidents fixed per app"
+              items={topResolutionBars}
+            />
+          </div>
+
+          <div className="ui-card p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Live Ecosystem Pulse Feed</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Real-time issue reports, active alerts, and verified fixes across Pi apps
+                </p>
+              </div>
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+            </div>
+
+            {livePulse.length === 0 ? (
+              <p className="text-xs text-slate-500 py-4 text-center">
+                No recent ecosystem incidents recorded yet.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {livePulse.map((evt) => {
                   const isFixed = ['resolved', 'verified', 'closed'].includes(evt.status);
                   return (
-                    <li key={evt.incident_id}>
-                      <Link
-                        to={`/report/${evt.reporting_slug}`}
-                        className="block rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-brand-50/40 px-3.5 py-2.5 transition space-y-1"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-semibold text-brand-700 truncate">
-                            {evt.application_name}
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
-                              isFixed
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {isFixed ? 'Fixed' : evt.severity}
-                          </span>
-                        </div>
-                        <p className="text-xs font-medium text-slate-800 line-clamp-1">
-                          {evt.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {evt.estimated_affected_users} Pioneer(s) affected · Confirm (+1) →
-                        </p>
-                      </Link>
-                    </li>
+                    <Link
+                      key={evt.incident_id}
+                      to={`/report/${evt.reporting_slug}`}
+                      className="block rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-brand-50/40 p-3.5 transition space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-brand-700 truncate">
+                          {evt.application_name}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
+                            isFixed
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {isFixed ? 'Fixed' : evt.severity}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-800 line-clamp-1">
+                        {evt.title}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {evt.estimated_affected_users} Pioneer(s) affected · Confirm (+1) →
+                      </p>
+                    </Link>
                   );
                 })}
-              </ul>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
-          <div className="ui-card p-5 space-y-4">
+      {activeTab === 'leaderboard' && (
+        <section className="grid gap-4 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-8 ui-card p-5 space-y-4">
             <div>
               <h2 className="text-base font-bold text-slate-900">Top Pioneer Bug Hunters</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Earn Guardian ranks &amp; recognition for verified bug reports
+                Community members helping Pi apps identify and verify production fixes
               </p>
             </div>
 
             {hunters.length === 0 ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 py-4">
                 Submit a helpful bug report to appear on the ecosystem leaderboard.
               </p>
             ) : (
@@ -642,30 +691,31 @@ export default function EcosystemDirectoryPage() {
                   return (
                     <li
                       key={hunter.pi_username}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 space-y-1.5"
+                      className="rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">
-                            {idx + 1}
-                          </span>
-                          <span className="truncate text-xs font-mono font-semibold text-slate-800">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block truncate text-sm font-mono font-semibold text-slate-900">
                             @{hunter.pi_username}
                           </span>
+                          <span className="text-xs font-medium text-emerald-700">
+                            {hunter.resolved_reports} fixed · {hunter.total_reports} reports
+                          </span>
                         </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
                         {hunter.rank_badge && (
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${tierClasses}`}
+                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierClasses}`}
                           >
                             {hunter.rank_badge}
                           </span>
                         )}
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] text-slate-600 pl-8">
-                        <span className="font-semibold text-emerald-700">
-                          {hunter.resolved_reports} fixed · {hunter.total_reports} reports
-                        </span>
-                        <span className="font-bold text-brand-700 tabular-nums">
+                        <span className="text-xs font-extrabold text-brand-700 tabular-nums">
                           {hunter.points ?? hunter.resolved_reports * 10 + hunter.total_reports * 2}{' '}
                           pts
                         </span>
@@ -676,8 +726,30 @@ export default function EcosystemDirectoryPage() {
               </ul>
             )}
           </div>
-        </aside>
-      </div>
+
+          <aside className="lg:col-span-4 ui-card p-5 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">Bug-Hunter Rank Tiers</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Earn <strong>+2 pts</strong> for every clear bug report and <strong>+10 pts</strong>{' '}
+              when the developer ships and verifies your fix.
+            </p>
+            <ul className="space-y-2 text-xs pt-1">
+              <li className="flex items-center justify-between rounded-lg bg-amber-50/70 border border-amber-200 px-3 py-2">
+                <span className="font-bold text-amber-800">Gold Guardian</span>
+                <span className="font-semibold text-amber-900">30+ pts</span>
+              </li>
+              <li className="flex items-center justify-between rounded-lg bg-slate-100 border border-slate-300 px-3 py-2">
+                <span className="font-bold text-slate-800">Silver Sentinel</span>
+                <span className="font-semibold text-slate-900">10–29 pts</span>
+              </li>
+              <li className="flex items-center justify-between rounded-lg bg-orange-50/70 border border-orange-200 px-3 py-2">
+                <span className="font-bold text-orange-800">Bronze Scout</span>
+                <span className="font-semibold text-orange-900">2–9 pts</span>
+              </li>
+            </ul>
+          </aside>
+        </section>
+      )}
     </div>
   );
 }
