@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: picare-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-picare_ai}
+      POSTGRES_USER: ${POSTGRES_USER:-picare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-picare_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - picare_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-picare} -d ${POSTGRES_DB:-picare_ai}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  picare_pgdata:
