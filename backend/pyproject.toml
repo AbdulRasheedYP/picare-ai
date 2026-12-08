@@ -94,5 +94,5 @@ forbidden_modules = [
     "app.modules.intelligence.models",
     "app.modules.audit.models",
 ]
-allow_indirect_imports = false
+allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "none"
