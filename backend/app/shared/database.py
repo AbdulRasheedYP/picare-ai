@@ -35,6 +35,11 @@ def create_engine_and_sessionmaker(
 _engine, _session_factory = create_engine_and_sessionmaker()
 
 
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """Return the configured async session factory for background tasks."""
+    return _session_factory
+
+
 async def get_db_session() -> AsyncIterator[AsyncSession]:
     """Yield an async database session for FastAPI dependencies."""
     async with _session_factory() as session:

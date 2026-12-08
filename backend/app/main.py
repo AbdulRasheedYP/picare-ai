@@ -11,13 +11,21 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.identity.router import build_identity_router
+from app.modules.intelligence.gemini_client import GoogleGeminiAnalyzer
+from app.modules.intelligence.orchestrator import process_submitted_report
+from app.modules.reporting.contracts import ReportSubmittedEvent
 from app.modules.reporting.router import router as reporting_router
 from app.modules.tenancy.contracts import list_user_org_memberships
 from app.modules.tenancy.router import router as tenancy_router
 from app.shared.config import Settings, get_settings
-from app.shared.database import check_database_health, get_db_session
+from app.shared.database import (
+    check_database_health,
+    get_db_session,
+    get_session_factory,
+)
 from app.shared.errors import register_exception_handlers
 from app.shared.events import EventBus
+from app.shared.storage import get_storage_service
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +46,27 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
+def _wire_domain_events(event_bus: EventBus, cfg: Settings) -> None:
+    async def handle_report_submitted(event: ReportSubmittedEvent) -> None:
+        session_factory = get_session_factory()
+        storage = get_storage_service(cfg)
+        analyzer = GoogleGeminiAnalyzer(cfg)
+        try:
+            async with session_factory() as session:
+                await process_submitted_report(
+                    session=session,
+                    report_id=event.report_id,
+                    application_id=event.application_id,
+                    storage=storage,
+                    analyzer=analyzer,
+                    settings=cfg,
+                )
+        except Exception:
+            logger.exception("Unhandled error processing ReportSubmittedEvent %s", event.report_id)
+
+    event_bus.subscribe(ReportSubmittedEvent, handle_report_submitted)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the PiCare AI FastAPI application."""
     cfg = settings or get_settings()
@@ -50,7 +79,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{cfg.api_v1_prefix}/openapi.json",
     )
     app.state.settings = cfg
-    app.state.event_bus = EventBus()
+    event_bus = EventBus()
+    _wire_domain_events(event_bus, cfg)
+    app.state.event_bus = event_bus
     app.state.org_membership_lookup = list_user_org_memberships
 
     app.add_middleware(
