@@ -103,6 +103,7 @@ def build_identity_router(settings: Settings) -> APIRouter:
                     name=item.name,
                     slug=item.slug,
                     role=item.role,
+                    plan=item.plan,
                 )
                 for item in summaries
             ]

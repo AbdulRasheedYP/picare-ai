@@ -92,3 +92,35 @@ async def get_app_names_by_ids(
     from app.modules.tenancy.service import fetch_app_names_by_ids
 
     return await fetch_app_names_by_ids(session, app_ids)
+
+
+async def authorize_org_payment_member(
+    session: AsyncSession,
+    org_id: UUID,
+    user_id: UUID,
+) -> str:
+    """Verify user holds owner/admin/developer role in org before initiating org payment."""
+    from app.modules.tenancy.service import verify_org_member_for_payment
+
+    return await verify_org_member_for_payment(session, org_id, user_id)
+
+
+async def activate_org_pro_plan(
+    session: AsyncSession,
+    org_id: UUID,
+    duration_days: int = 30,
+) -> None:
+    """Upgrade organization plan to 'pro' after verified Pi payment completion."""
+    from app.modules.tenancy.service import upgrade_organization_plan_to_pro
+
+    await upgrade_organization_plan_to_pro(session, org_id, duration_days)
+
+
+async def ensure_application_exists(
+    session: AsyncSession,
+    app_id: UUID,
+) -> UUID:
+    """Verify application exists and return its organization_id."""
+    from app.modules.tenancy.service import get_application_org_id
+
+    return await get_application_org_id(session, app_id)

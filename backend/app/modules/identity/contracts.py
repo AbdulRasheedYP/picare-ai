@@ -30,6 +30,7 @@ class OrgMembershipSummaryDTO:
     name: str
     slug: str
     role: str
+    plan: str = "free"
 
 
 OrgMembershipLookup = Callable[[AsyncSession, UUID], Awaitable[list[OrgMembershipSummaryDTO]]]
