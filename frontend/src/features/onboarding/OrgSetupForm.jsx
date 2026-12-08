@@ -10,7 +10,7 @@ function slugify(value) {
     .replace(/^-+|-+$/g, '');
 }
 
-export default function OrgSetupForm({ onCreated }) {
+export default function OrgSetupForm({ onCreated, onCancel = null }) {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
@@ -45,14 +45,14 @@ export default function OrgSetupForm({ onCreated }) {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm"
-    >
-      <div>
-        <h2 className="text-base font-semibold text-slate-900">Create Organization</h2>
-        <p className="text-xs text-slate-600 mt-0.5">
-          Register your team or business to manage Pi applications.
+    <form onSubmit={handleSubmit} className="ui-card p-6 sm:p-7 space-y-5">
+      <div className="space-y-1">
+        <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
+          Step 2 · Organization Workspace
+        </span>
+        <h2 className="text-lg font-bold text-slate-900">Create Your Organization</h2>
+        <p className="text-sm text-slate-600">
+          Organizations group your Pi apps and team members under isolated permissions.
         </p>
       </div>
 
@@ -60,7 +60,7 @@ export default function OrgSetupForm({ onCreated }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="org-name" className="block text-xs font-medium text-slate-700">
+          <label htmlFor="org-name" className="block text-xs font-semibold text-slate-700">
             Organization Name
           </label>
           <input
@@ -72,12 +72,13 @@ export default function OrgSetupForm({ onCreated }) {
             placeholder="PiPay Labs"
             value={name}
             onChange={(e) => handleNameChange(e.target.value)}
-            className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
+            className="ui-input mt-1.5"
           />
+          <p className="mt-1 text-[11px] text-slate-500">Your company, studio, or Pi team name.</p>
         </div>
 
         <div>
-          <label htmlFor="org-slug" className="block text-xs font-medium text-slate-700">
+          <label htmlFor="org-slug" className="block text-xs font-semibold text-slate-700">
             Organization Slug
           </label>
           <input
@@ -93,18 +94,25 @@ export default function OrgSetupForm({ onCreated }) {
               setSlugEdited(true);
               setSlug(e.target.value.toLowerCase());
             }}
-            className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm font-mono"
+            className="ui-input mt-1.5 font-mono"
           />
+          <p className="mt-1 text-[11px] text-slate-500">Lowercase letters, numbers, hyphens.</p>
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="min-h-[44px] px-5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50"
-      >
-        {submitting ? 'Creating...' : 'Create Organization'}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        {onCancel ? (
+          <button type="button" onClick={onCancel} className="ui-btn-secondary">
+            Cancel
+          </button>
+        ) : (
+          <span />
+        )}
+        <button type="submit" disabled={submitting} className="ui-btn-primary">
+          <span>{submitting ? 'Creating Organization...' : 'Create Organization & Continue'}</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </form>
   );
 }
