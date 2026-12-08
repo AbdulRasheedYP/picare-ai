@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getAppDashboard, listAppIncidents } from '../api/dashboardApi';
 import { getApplication } from '../api/tenancyApi';
+import { DonutBreakdownChart, HorizontalBarChart } from '../components/AnalyticsCharts';
 import EmptyState, { ErrorBanner, LoadingState } from '../components/EmptyState';
 import PiSignInButton from '../components/PiSignInButton';
 import { useAuth } from '../context/AuthContext';
@@ -106,14 +107,61 @@ export default function DeveloperDashboardPage() {
     );
   }
 
+  const items = incidentsData.items || [];
+  const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+  const statusCounts = { active: 0, progress: 0, resolved: 0 };
+  for (const inc of items) {
+    if (inc.severity in severityCounts) {
+      severityCounts[inc.severity] += 1;
+    }
+    if (['resolved', 'verified', 'closed'].includes(inc.status)) {
+      statusCounts.resolved += 1;
+    } else if (inc.status === 'in_progress') {
+      statusCounts.progress += 1;
+    } else {
+      statusCounts.active += 1;
+    }
+  }
+
+  const categoryBars = Object.entries(dashboard?.by_category || {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([cat, count]) => ({
+      label: cat.replace('_', '/'),
+      value: count,
+      colorClass: cat === 'payment' ? 'bg-brand-600' : 'bg-indigo-500',
+    }));
+
+  const pipelineBars = [
+    {
+      label: 'Open Triage Queue',
+      value: dashboard?.metrics?.open_incidents ?? statusCounts.active,
+      colorClass: 'bg-amber-500',
+    },
+    {
+      label: 'In Progress Fixes',
+      value: statusCounts.progress,
+      colorClass: 'bg-brand-600',
+    },
+    {
+      label: 'Recurring Clusters',
+      value: dashboard?.metrics?.recurring_incidents ?? 0,
+      colorClass: 'bg-indigo-500',
+    },
+    {
+      label: 'Resolved / Verified',
+      value: statusCounts.resolved,
+      colorClass: 'bg-emerald-500',
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="ui-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-5">
+      <div className="ui-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link to="/onboarding" className="text-xs font-semibold text-brand-600 hover:underline">
             ← Back to Organizations &amp; Apps
           </Link>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">
             {app?.name || 'Application'} Dashboard
           </h1>
           {app?.reporting_slug && (
@@ -137,13 +185,13 @@ export default function DeveloperDashboardPage() {
                   setCopiedLink(false);
                 }
               }}
-              className="ui-btn-secondary text-xs px-4"
+              className="ui-btn-secondary text-xs px-3.5"
             >
               {copiedLink ? 'Copied!' : 'Copy Portal Link'}
             </button>
           )}
           {app?.reporting_slug && (
-            <Link to={`/report/${app.reporting_slug}`} className="ui-btn-secondary text-xs px-4">
+            <Link to={`/report/${app.reporting_slug}`} className="ui-btn-secondary text-xs px-3.5">
               Preview Reporting Portal
             </Link>
           )}
@@ -155,7 +203,33 @@ export default function DeveloperDashboardPage() {
 
       <ErrorBanner message={error} onRetry={loadIncidents} />
 
-      {dashboard && <KpiCards metrics={dashboard.metrics} byCategory={dashboard.by_category} />}
+      {dashboard && <KpiCards metrics={dashboard.metrics} />}
+
+      {dashboard && (
+        <section className="grid gap-4 md:grid-cols-3">
+          <DonutBreakdownChart
+            title="Severity Distribution"
+            subtitle="Active & historical incident risk mix"
+            centerLabel="Incidents"
+            segments={[
+              { label: 'Critical', value: severityCounts.critical, color: '#dc2626' },
+              { label: 'High', value: severityCounts.high, color: '#ea580c' },
+              { label: 'Medium', value: severityCounts.medium, color: '#d97706' },
+              { label: 'Low', value: severityCounts.low, color: '#059669' },
+            ]}
+          />
+          <HorizontalBarChart
+            title="Reports by Category"
+            subtitle="Distribution across Pi app modules"
+            items={categoryBars}
+          />
+          <HorizontalBarChart
+            title="Triage & Resolution Funnel"
+            subtitle="Real-time engineering workflow stage"
+            items={pipelineBars}
+          />
+        </section>
+      )}
 
       {dashboard && dashboard.metrics.total_reports === 0 ? (
         <EmptyState

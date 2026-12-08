@@ -106,7 +106,7 @@ describe('Pi Ecosystem Reliability Directory', () => {
       await screen.findByRole('heading', { name: /pi app reliability directory/i }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('PiMart Checkout').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(screen.getAllByText('75%').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('@bug_hunter_99')).toBeInTheDocument();
     expect(screen.getByText('Gold Guardian')).toBeInTheDocument();
     expect(screen.getByText('Payment approval hang fixed')).toBeInTheDocument();

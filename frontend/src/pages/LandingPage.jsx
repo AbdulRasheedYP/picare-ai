@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getPortalDirectory } from '../api/reportingApi';
 import { listOrgApplications, listOrganizations } from '../api/tenancyApi';
+import { RadialProgressRing, StackedHealthBar } from '../components/AnalyticsCharts';
 import { ErrorBanner, LoadingState } from '../components/EmptyState';
 import PiSignInButton from '../components/PiSignInButton';
 import { useAuth } from '../context/AuthContext';
@@ -137,36 +138,82 @@ function AuthenticatedHomeHub({ user }) {
   };
 
   const selectedOrg = orgs.find((o) => o.id === selectedOrgId) || null;
+  const activeAppsCount = apps.filter((a) => a.is_active).length;
+  const pausedAppsCount = apps.length - activeAppsCount;
 
   return (
-    <div className="space-y-8">
-      <section className="ui-card p-6 sm:p-8 bg-gradient-to-br from-white via-white to-brand-50/50">
+    <div className="space-y-5">
+      <section className="ui-card p-5 sm:p-6 bg-gradient-to-br from-white via-white to-brand-50/50 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 border border-brand-100 px-3 py-0.5 text-xs font-semibold text-brand-700">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               Signed in as @{user.pi_username}
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
               PiCare AI Workspace Hub
             </h1>
-            <p className="text-sm text-slate-600">
-              Launch app dashboards, track bug reports, or explore the Pi Ecosystem Directory.
+            <p className="text-xs sm:text-sm text-slate-600">
+              Launch app dashboards, track bug reports, or explore live Pi app reliability.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2">
             <Link to="/onboarding" className="ui-btn-primary text-xs px-4">
               {orgs.length === 0 ? 'Start 4-Step Setup →' : '+ Setup New App'}
             </Link>
-            <Link to="/directory" className="ui-btn-secondary text-xs px-4">
+            <Link to="/directory" className="ui-btn-secondary text-xs px-3.5">
               Explore Pi Apps Directory
             </Link>
-            <Link to="/my-reports" className="ui-btn-secondary text-xs px-4">
+            <Link to="/my-reports" className="ui-btn-secondary text-xs px-3.5">
               My Submitted Reports
             </Link>
           </div>
         </div>
+
+        {apps.length > 0 && (
+          <div className="pt-3 border-t border-slate-200/70 grid gap-4 sm:grid-cols-12 items-center">
+            <div className="sm:col-span-5 grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">Orgs</p>
+                <p className="text-base font-extrabold text-slate-900 tabular-nums">
+                  {orgs.length}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">Apps</p>
+                <p className="text-base font-extrabold text-brand-700 tabular-nums">
+                  {apps.length}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">Plan</p>
+                <p className="text-base font-extrabold text-emerald-700 uppercase">
+                  {selectedOrg?.plan || 'free'}
+                </p>
+              </div>
+            </div>
+            <div className="sm:col-span-7 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5">
+              <StackedHealthBar
+                title="Portal Availability in Selected Workspace"
+                segments={[
+                  {
+                    label: 'Active',
+                    count: activeAppsCount,
+                    colorClass: 'bg-emerald-500',
+                    textClass: 'text-emerald-700',
+                  },
+                  {
+                    label: 'Paused',
+                    count: pausedAppsCount,
+                    colorClass: 'bg-slate-400',
+                    textClass: 'text-slate-600',
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       <ErrorBanner message={error} onRetry={loadWorkspace} />
@@ -395,10 +442,10 @@ export default function LandingPage() {
       </section>
 
       {liveApps.length > 0 && (
-        <section className="space-y-4">
+        <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Live Pi App Pulse</h2>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">Live Pi App Pulse</h2>
               <p className="text-xs text-slate-500">
                 Real-time community status before you spend Pi or connect your wallet
               </p>
@@ -411,31 +458,43 @@ export default function LandingPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             {liveApps.map((app) => {
               const health = HEALTH_STYLE[app.health_status] || HEALTH_STYLE.operational;
+              const ringColor =
+                app.health_status === 'critical'
+                  ? '#dc2626'
+                  : app.health_status === 'degraded'
+                    ? '#d97706'
+                    : '#059669';
               return (
                 <Link
                   key={app.id}
                   to={`/report/${app.reporting_slug}`}
-                  className="ui-card p-5 space-y-3 hover:shadow-elevated transition flex flex-col justify-between"
+                  className="ui-card p-4 space-y-3 hover:shadow-elevated transition flex flex-col justify-between"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-bold text-slate-900">{app.name}</h3>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1.5 min-w-0">
                       <span
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${health.classes}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${health.classes}`}
                       >
                         <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
                         {health.label}
                       </span>
+                      <h3 className="font-bold text-slate-900 truncate">{app.name}</h3>
+                      <p className="text-xs text-slate-600 line-clamp-2">
+                        {app.description || 'Active Pi Ecosystem Portal'}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-600 line-clamp-2">
-                      {app.description || 'Active Pi Ecosystem Portal'}
-                    </p>
+                    <RadialProgressRing
+                      value={app.resolution_rate_pct}
+                      label={`${app.name} resolution`}
+                      size={48}
+                      strokeColor={ringColor}
+                    />
                   </div>
                   <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-                    <span className="font-semibold text-emerald-700">
-                      {app.resolution_rate_pct}% resolved
+                    <span className="text-slate-500 tabular-nums">
+                      {app.total_reports} report(s) · {app.open_incidents} open
                     </span>
-                    <span className="font-semibold text-brand-600">Check Pulse &amp; Report →</span>
+                    <span className="font-semibold text-brand-600">Pulse &amp; Report →</span>
                   </div>
                 </Link>
               );

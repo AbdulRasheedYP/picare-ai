@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { approvePiPayment, completePiPayment, simulateDevPayment } from '../api/paymentsApi';
 import { getPortalDirectory } from '../api/reportingApi';
+import {
+  DonutBreakdownChart,
+  HorizontalBarChart,
+  RadialProgressRing,
+} from '../components/AnalyticsCharts';
 import EmptyState, { ErrorBanner, LoadingState } from '../components/EmptyState';
 import { ensurePiSdkInitialized, isPiBrowserRuntime, useAuth } from '../context/AuthContext';
 
@@ -167,20 +172,46 @@ export default function EcosystemDirectoryPage() {
   const hunters = directory?.top_bug_hunters || [];
   const livePulse = directory?.live_pulse || [];
 
+  const allApps = directory?.apps || [];
+  const operationalCnt = allApps.filter(
+    (a) => (a.health_status || 'operational') === 'operational',
+  ).length;
+  const investigatingCnt = allApps.filter((a) => a.health_status === 'degraded').length;
+  const criticalCnt = allApps.filter((a) => a.health_status === 'critical').length;
+  const totalOpenAll = allApps.reduce((s, a) => s + (a.open_incidents || 0), 0);
+  const totalResolvedAll = allApps.reduce((s, a) => s + (a.resolved_incidents || 0), 0);
+  const overallFixRate =
+    totalOpenAll + totalResolvedAll > 0
+      ? Math.round((totalResolvedAll / (totalOpenAll + totalResolvedAll)) * 100)
+      : 100;
+
+  const topResolutionBars = [...allApps]
+    .sort(
+      (a, b) => b.resolution_rate_pct - a.resolution_rate_pct || b.total_reports - a.total_reports,
+    )
+    .slice(0, 4)
+    .map((a) => ({
+      label: a.name,
+      value: a.resolution_rate_pct,
+      maxValue: 100,
+      displayValue: `${a.resolution_rate_pct}%`,
+      colorClass: a.resolution_rate_pct >= 75 ? 'bg-emerald-500' : 'bg-brand-600',
+    }));
+
   return (
-    <div className="space-y-8">
-      <section className="ui-card p-6 sm:p-8 bg-gradient-to-br from-white to-brand-50/40 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <span className="inline-flex items-center rounded-full bg-brand-50 border border-brand-100 px-3 py-0.5 text-xs font-semibold text-brand-700">
+    <div className="space-y-5">
+      <section className="ui-card p-4 sm:p-6 bg-gradient-to-br from-white to-brand-50/40 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <span className="inline-flex items-center rounded-full bg-brand-50 border border-brand-100 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
               Pi Ecosystem Live Transparency
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
               Pi App Reliability Directory
             </h1>
-            <p className="text-sm text-slate-600">
-              Explore active Pi applications, inspect bug resolution rates, submit issues in
-              seconds, and earn recognition as a verified Pioneer Bug Hunter.
+            <p className="text-xs sm:text-sm text-slate-600">
+              Inspect live health, compare resolution speed, confirm active bugs, and earn Bug
+              Hunter ranks.
             </p>
           </div>
           <Link to="/onboarding" className="ui-btn-primary text-xs px-4">
@@ -188,26 +219,65 @@ export default function EcosystemDirectoryPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 pt-1">
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <p className="text-[11px] font-semibold uppercase text-slate-500">Active Pi Apps</p>
-            <p className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+            <p className="text-[10px] font-semibold uppercase text-slate-500">Active Pi Apps</p>
+            <p className="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums">
               {summary.active_apps}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <p className="text-[11px] font-semibold uppercase text-slate-500">Reports Analyzed</p>
-            <p className="text-xl sm:text-2xl font-extrabold text-brand-700 tabular-nums">
+          <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+            <p className="text-[10px] font-semibold uppercase text-slate-500">Reports Analyzed</p>
+            <p className="text-lg sm:text-xl font-extrabold text-brand-700 tabular-nums">
               {summary.total_reports}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <p className="text-[11px] font-semibold uppercase text-slate-500">Issues Resolved</p>
-            <p className="text-xl sm:text-2xl font-extrabold text-emerald-700 tabular-nums">
+          <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+            <p className="text-[10px] font-semibold uppercase text-slate-500">Issues Resolved</p>
+            <p className="text-lg sm:text-xl font-extrabold text-emerald-700 tabular-nums">
               {summary.total_resolved_incidents}
             </p>
           </div>
         </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-3">
+        <div className="ui-card p-4 flex items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+              Ecosystem Resolution Score
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              {totalResolvedAll} fixed vs {totalOpenAll} open across active Pi apps
+            </p>
+            <p className="text-xs font-semibold text-emerald-700 pt-1">
+              {overallFixRate >= 60 ? 'Strong Reliability Trend' : 'Active Triage Underway'}
+            </p>
+          </div>
+          <RadialProgressRing
+            value={overallFixRate}
+            label="Ecosystem Fix Rate"
+            size={76}
+            strokeColor="#059669"
+          />
+        </div>
+
+        <DonutBreakdownChart
+          title="App Health Mix"
+          subtitle="Live operational status breakdown"
+          centerLabel="Apps"
+          segments={[
+            { label: 'Operational', value: operationalCnt, color: '#059669' },
+            { label: 'Investigating', value: investigatingCnt, color: '#d97706' },
+            { label: 'Critical', value: criticalCnt, color: '#dc2626' },
+          ]}
+        />
+
+        <HorizontalBarChart
+          title="Top Resolution Rates"
+          subtitle="Percentage of incidents fixed per app"
+          items={topResolutionBars}
+        />
       </section>
 
       <ErrorBanner message={error} onRetry={loadDirectory} />
