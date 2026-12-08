@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.identity.router import build_identity_router
+from app.modules.incidents.router import router as incidents_router
 from app.modules.intelligence.gemini_client import GoogleGeminiAnalyzer
 from app.modules.intelligence.orchestrator import process_submitted_report
 from app.modules.reporting.contracts import ReportSubmittedEvent
@@ -107,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(build_identity_router(cfg), prefix=cfg.api_v1_prefix)
     app.include_router(tenancy_router, prefix=cfg.api_v1_prefix)
     app.include_router(reporting_router, prefix=cfg.api_v1_prefix)
+    app.include_router(incidents_router, prefix=cfg.api_v1_prefix)
 
     @app.get(
         f"{cfg.api_v1_prefix}/health",
