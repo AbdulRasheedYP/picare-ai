@@ -1,0 +1,268 @@
+# PiCare AI – Updated MVP Specification
+## AI-Powered Application Reliability & Issue Intelligence Platform
+
+### 1. MVP Objective
+
+Build a centralized AI-powered platform that helps Pi ecosystem application developers and businesses collect customer-reported problems, identify recurring incidents, investigate technical issues, and manage resolutions.
+
+The MVP must demonstrate a complete workflow between:
+
+- PiCare AI platform
+- Pi application developers and businesses
+- Their application users
+- AI-powered investigation engine
+
+### 2. Target Customers
+
+**Primary Customers**
+- Pi application developers
+- Pi ecosystem businesses
+- Teams operating Pi-powered applications
+
+**End Users**
+- Pioneers and customers using supported applications.
+
+### 3. Core MVP Modules
+
+#### A. Developer / Business Onboarding
+
+Developers and businesses should be able to:
+
+- Register an organization.
+- Register their application.
+- Provide application details.
+- Generate a unique application identifier.
+- Generate a reporting URL.
+- Access their dedicated dashboard.
+- Manage application settings.
+- Invite authorized team members.
+
+Each application must have isolated issue data and access permissions.
+
+#### B. Application Integration
+
+The MVP focuses on a simple **Reporting Portal** integration so businesses and developers can onboard quickly without modifying application code.
+
+**Reporting Portal**
+
+- Generate a unique issue-reporting link for each registered application.
+- Allow businesses and developers to add the link to their applications or websites.
+- Provide an application-specific reporting page.
+- Collect customer complaints and technical issues.
+
+A developer ingestion API, complete SDK, and automatic application monitoring are not part of the MVP.
+
+#### C. Customer Issue Reporting
+
+Customers should be able to:
+
+- Open the application's reporting page.
+- Describe their problem.
+- Select an issue category.
+- Upload screenshots.
+- Provide steps to reproduce.
+- Submit the report.
+- Receive an issue reference.
+- Track report progress.
+
+The reporting experience should require minimal technical knowledge.
+
+#### D. AI Issue Intelligence
+
+AI should automatically:
+
+- Analyse issue descriptions.
+- Extract relevant technical information.
+- Generate structured summaries.
+- Classify issues.
+- Estimate severity.
+- Identify missing information.
+- Detect probable causes.
+- Suggest debugging steps.
+- Generate potential solutions.
+
+All findings must distinguish verified information from AI-generated hypotheses.
+
+#### E. Duplicate and Incident Detection
+
+The system should:
+
+- Compare incoming reports with existing reports.
+- Identify semantically similar problems.
+- Group related reports into incidents.
+- Maintain individual customer reports.
+- Estimate the number of affected users.
+- Allow developers to review uncertain matches.
+
+#### F. AI Investigation Engine
+
+The investigation workflow should:
+
+1. Understand the reported problem.
+2. Extract technical evidence.
+3. Search related incidents.
+4. Analyse available information.
+5. Generate probable causes.
+6. Recommend debugging procedures.
+7. Suggest possible solutions.
+8. Generate verification checklists.
+
+The AI must not claim access to application logs, source code, or backend systems unless the developer has explicitly provided authorized access.
+
+#### G. Developer / Business Dashboard
+
+Each registered application should have a dedicated dashboard.
+
+Dashboard capabilities:
+
+- Total reports.
+- Open incidents.
+- Critical and high-priority issues.
+- Recurring problems.
+- Affected user estimates.
+- AI investigation reports.
+- Duplicate issue groups.
+- Issue search and filtering.
+- Developer assignment.
+- Technical notes.
+- Resolution tracking.
+- Basic analytics.
+
+#### H. Issue Resolution Management
+
+Developers should be able to:
+
+- Review reports.
+- Investigate incidents.
+- Update issue status.
+- Record the actual cause.
+- Add resolution notes.
+- Mark issues as resolved.
+- Verify fixes.
+- Notify affected users.
+
+#### I. Customer Tracking
+
+Customers should be able to:
+
+- View submitted reports.
+- Track issue status.
+- Provide additional information.
+- Receive relevant updates.
+- View resolution details.
+
+### 4. Pi Network Integration
+
+The MVP must include:
+
+- Official Pi authentication.
+- Pi Browser-compatible experience.
+- PiNet integration.
+- Secure backend authentication verification.
+- Compliance with applicable Pi Mainnet listing requirements.
+
+PiCare AI should provide genuine utility within the Pi ecosystem.
+
+Pi payments for premium developer services can be considered later, provided the offering has genuine value and follows official Pi payment requirements.
+
+### 5. MVP User Workflows
+
+**Workflow 1 – Business Onboarding**
+
+Business registers → Adds application → Generates reporting link → Integrates link into its application → Starts receiving reports.
+
+**Workflow 2 – Customer Reporting**
+
+Customer opens reporting link → Describes problem → Uploads evidence → Submits report → Receives tracking reference.
+
+**Workflow 3 – AI Investigation**
+
+Report received → AI analysis → Duplicate detection → Incident grouping → Severity estimation → Investigation recommendations → Developer dashboard.
+
+**Workflow 4 – Resolution**
+
+Developer reviews incident → Investigates → Implements fix → Updates status → Verifies resolution → Customer receives update.
+
+### 6. MVP Priorities
+
+**P0 – Must Have**
+
+1. Pi authentication.
+2. Developer/business onboarding.
+3. Application registration.
+4. Application-specific reporting links.
+5. Customer issue submission.
+6. Screenshot upload.
+7. AI issue analysis.
+8. Severity classification.
+9. Semantic duplicate detection.
+10. Incident grouping.
+11. AI investigation recommendations.
+12. Developer dashboard.
+13. Issue status management.
+14. Customer issue tracking.
+15. Resolution updates.
+16. Application-level data isolation.
+17. Security and privacy controls.
+
+**P1 – If Time Permits**
+
+- Advanced incident analytics.
+- Team member assignment.
+- Advanced technical metadata.
+- Resolution verification assistance.
+- Developer notes and collaboration.
+- Improved AI investigation workflows.
+
+**P2 – Future Expansion**
+
+- Authenticated developer issue-ingestion API.
+- Official PiCare SDK.
+- Automatic error monitoring.
+- Real-time event ingestion.
+- Application log integrations.
+- Repository integrations.
+- Source-code analysis.
+- Automated test generation.
+- Pull-request assistance.
+- Proactive incident detection.
+- Cross-application intelligence.
+
+### 7. MVP Acceptance Criteria
+
+The MVP must demonstrate the following complete scenario:
+
+1. A Pi ecosystem developer registers an application.
+2. The developer generates an issue-reporting link.
+3. A customer uses the link to report a problem.
+4. PiCare AI analyses the report.
+5. AI identifies related reports when applicable.
+6. An incident is created or an existing incident is updated.
+7. The developer receives structured investigation results.
+8. The developer investigates and records the resolution.
+9. The customer tracks the issue and receives an update.
+
+The platform must also demonstrate secure Pi authentication, application-level access isolation, and reliable API operation.
+
+### 8. MVP Success Metrics
+
+- Number of registered applications.
+- Number of onboarded developers/businesses.
+- Number of submitted reports.
+- Number of recurring incidents identified.
+- Duplicate detection precision.
+- AI recommendation usefulness.
+- Developer dashboard engagement.
+- Average time to first response.
+- Average issue resolution time.
+- Returning customer and developer activity.
+
+### 9. MVP Development Principle
+
+Prioritize real business adoption over feature quantity.
+
+The MVP should prove that a Pi application developer can integrate PiCare AI into an existing application, receive useful customer reports, investigate problems with AI assistance, and manage resolutions through one platform.
+
+The initial release should not depend on automatic access to third-party application systems. All integrations and technical data collection must be authorized.
+
+**MVP Goal: Turn PiCare AI from a standalone bug-reporting tool into an integrated AI-powered issue intelligence service for Pi ecosystem applications and businesses.**
