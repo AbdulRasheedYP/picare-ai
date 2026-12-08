@@ -168,6 +168,21 @@ async def fetch_public_portal_app(
     )
 
 
+async def fetch_app_names_by_ids(
+    session: AsyncSession,
+    app_ids: list[UUID],
+) -> dict[UUID, str]:
+    """Batch-load application display names by ID."""
+    if not app_ids:
+        return {}
+    rows = (
+        await session.execute(
+            select(Application.id, Application.name).where(Application.id.in_(app_ids))
+        )
+    ).all()
+    return {app_id: name for app_id, name in rows}
+
+
 async def fetch_user_org_summaries(
     session: AsyncSession,
     user_id: UUID,

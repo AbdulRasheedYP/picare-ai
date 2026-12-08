@@ -38,3 +38,86 @@ class ReportSubmitResponse(BaseModel):
     status: str
     ai_status: str
     created_at: datetime
+
+
+class PaginationMeta(BaseModel):
+    """Standard pagination metadata matching docs/02-api-specification.md."""
+
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+class MyReportSummary(BaseModel):
+    """Compact summary item returned by GET /api/v1/reports/my."""
+
+    id: UUID
+    tracking_ref: str
+    application_id: UUID
+    application_name: str
+    title: str
+    category: str
+    status: str
+    ai_status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class MyReportsResponse(BaseModel):
+    """Paginated list of reports submitted by the authenticated Pioneer."""
+
+    items: list[MyReportSummary]
+    pagination: PaginationMeta
+
+
+class AttachmentLinkPublic(BaseModel):
+    """Authorized attachment reference for customer tracking view."""
+
+    id: UUID
+    url: str
+    mime_type: str
+
+
+class FollowupPublic(BaseModel):
+    """Public update or reporter follow-up message."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    author_role: str
+    message: str
+    created_at: datetime
+
+
+class IncidentTrackingSummary(BaseModel):
+    """Public summary of the linked incident visible to the reporter."""
+
+    status: str
+    severity: str
+    resolution_notes: str | None = None
+
+
+class TrackedReportDetail(BaseModel):
+    """Detailed customer issue tracking response for GET /reports/track/{ref}."""
+
+    tracking_ref: str
+    application_name: str
+    title: str
+    description: str
+    category: str
+    steps_to_reproduce: str | None
+    status: str
+    ai_status: str
+    incident_summary: IncidentTrackingSummary | None
+    attachments: list[AttachmentLinkPublic]
+    followups: list[FollowupPublic]
+    created_at: datetime
+    updated_at: datetime
+
+
+class FollowupCreateRequest(BaseModel):
+    """Payload for Pioneer follow-up comments or resolution confirmation."""
+
+    message: str = Field(min_length=1, max_length=3000)
+    confirm_resolved: bool = False

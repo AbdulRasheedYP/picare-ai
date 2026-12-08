@@ -82,3 +82,13 @@ async def list_user_org_memberships(
     from app.modules.tenancy.service import fetch_user_org_summaries
 
     return await fetch_user_org_summaries(session, user_id)
+
+
+async def get_app_names_by_ids(
+    session: AsyncSession,
+    app_ids: list[UUID],
+) -> dict[UUID, str]:
+    """Resolve application names by ID for cross-module read views."""
+    from app.modules.tenancy.service import fetch_app_names_by_ids
+
+    return await fetch_app_names_by_ids(session, app_ids)
