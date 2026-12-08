@@ -80,10 +80,10 @@ All sensitive/state-changing events write an immutable row to `audit_logs`:
 
 ## 7. Pi Mainnet & PiNet Compliance Checklist
 
-- [ ] **Official Pi Authentication** only (no alternate login methods in Mainnet).
+- [x] **Official Pi Authentication** only (no alternate login methods in Mainnet).
 - [ ] **PiNet Integration** configured via Pi Developer Web Console.
 - [ ] **Pi Browser Compatibility** verified across mobile viewport sizes.
-- [ ] **No External Redirects** breaking the Pi Browser session flow.
-- [ ] **Data Minimization & Consent:** Device/browser metadata collected only with explicit opt-in checkbox.
-- [ ] **Privacy Policy** accessible at `/privacy` explaining data collection, AI processing, screenshot storage, and deletion rights.
-- [ ] **Branding Compliance:** Original PiCare AI logo and English name/description without misusing Pi Network trademarks.
+- [x] **No External Redirects** breaking the Pi Browser session flow.
+- [x] **Data Minimization & Consent:** Device/browser metadata collected only with explicit opt-in checkbox.
+- [x] **Privacy Policy** accessible at `/privacy` explaining data collection, AI processing, screenshot storage, and deletion rights.
+- [x] **Branding Compliance:** Original PiCare AI logo and English name/description without misusing Pi Network trademarks.
