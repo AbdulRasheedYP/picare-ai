@@ -1,6 +1,7 @@
-"""reporting.router: FastAPI HTTP endpoints for the customer Reporting Portal."""
+"""reporting.router: FastAPI HTTP endpoints for Reporting Portal and customer tracking."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import (
     APIRouter,
@@ -8,7 +9,9 @@ from fastapi import (
     Depends,
     File,
     Form,
+    Query,
     Request,
+    Response,
     UploadFile,
     status,
 )
@@ -20,13 +23,21 @@ from app.modules.identity.contracts import (
     get_current_user,
 )
 from app.modules.reporting.schemas import (
+    FollowupCreateRequest,
+    FollowupPublic,
+    MyReportsResponse,
     PortalAppPublic,
     ReportCategory,
     ReportSubmitResponse,
+    TrackedReportDetail,
 )
 from app.modules.reporting.service import (
+    add_customer_followup,
     dispatch_report_submitted,
     get_portal_app_metadata,
+    get_tracked_report,
+    list_my_reports,
+    read_tracked_attachment,
     submit_portal_report,
 )
 from app.shared.config import Settings
@@ -121,3 +132,76 @@ async def submit_portal_report_endpoint(
     event_bus = _get_event_bus(request)
     background_tasks.add_task(dispatch_report_submitted, event_bus, event)
     return report_res
+
+
+@router.get(
+    "/reports/my",
+    response_model=MyReportsResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def list_my_reports_endpoint(
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    report_status: Annotated[str | None, Query(alias="status")] = None,
+    current_user: IdentityUserDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+) -> MyReportsResponse:
+    """List reports submitted by the currently authenticated Pioneer."""
+    return await list_my_reports(session, current_user.id, page, page_size, report_status)
+
+
+@router.get(
+    "/reports/track/{tracking_ref}",
+    response_model=TrackedReportDetail,
+    status_code=status.HTTP_200_OK,
+)
+async def track_report_endpoint(
+    tracking_ref: str,
+    current_user: IdentityUserDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_app_settings),
+) -> TrackedReportDetail:
+    """View detailed status, incident updates, and follow-ups for an owned report."""
+    return await get_tracked_report(session, tracking_ref, current_user.id, settings)
+
+
+@router.get(
+    "/reports/track/{tracking_ref}/attachments/{attachment_id}",
+    status_code=status.HTTP_200_OK,
+)
+async def download_tracked_attachment_endpoint(
+    tracking_ref: str,
+    attachment_id: UUID,
+    current_user: IdentityUserDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+    storage: StorageService = Depends(get_storage_dependency),
+) -> Response:
+    """Stream a sanitized screenshot attachment strictly to the report owner."""
+    data, mime_type = await read_tracked_attachment(
+        session, tracking_ref, attachment_id, current_user.id, storage
+    )
+    return Response(
+        content=data,
+        media_type=mime_type,
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.post(
+    "/reports/track/{tracking_ref}/followups",
+    response_model=FollowupPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_followup_endpoint(
+    tracking_ref: str,
+    payload: FollowupCreateRequest,
+    current_user: IdentityUserDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+) -> FollowupPublic:
+    """Submit additional details or confirm resolution on an owned report."""
+    rate_limiter.check(
+        f"reports:followup:{current_user.pi_uid}",
+        max_requests=20,
+        window_seconds=900,
+    )
+    return await add_customer_followup(session, tracking_ref, current_user.id, payload)
