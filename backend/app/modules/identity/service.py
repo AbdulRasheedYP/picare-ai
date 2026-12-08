@@ -173,3 +173,15 @@ async def get_user_by_pi_username(
     )
     user = result.scalar_one_or_none()
     return _to_dto(user) if user is not None else None
+
+
+async def get_users_by_ids(
+    session: AsyncSession,
+    user_ids: list[UUID],
+) -> dict[UUID, IdentityUserDTO]:
+    """Batch-load users by UUID without exposing ORM models outside identity."""
+    if not user_ids:
+        return {}
+    result = await session.execute(select(User).where(User.id.in_(user_ids)))
+    users = result.scalars().all()
+    return {user.id: _to_dto(user) for user in users}

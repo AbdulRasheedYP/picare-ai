@@ -105,3 +105,23 @@ async def get_optional_current_user(
         return await resolve_user_from_session_token(session, token, settings)
     except AppError:
         return None
+
+
+async def lookup_user_by_pi_username(
+    session: AsyncSession,
+    pi_username: str,
+) -> IdentityUserDTO | None:
+    """Public cross-module lookup for an active Pioneer user by pi_username."""
+    from app.modules.identity.service import get_user_by_pi_username
+
+    return await get_user_by_pi_username(session, pi_username)
+
+
+async def lookup_users_by_ids(
+    session: AsyncSession,
+    user_ids: list[UUID],
+) -> dict[UUID, IdentityUserDTO]:
+    """Public cross-module batch lookup for Pioneer user details."""
+    from app.modules.identity.service import get_users_by_ids
+
+    return await get_users_by_ids(session, user_ids)
