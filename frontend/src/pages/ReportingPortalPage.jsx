@@ -51,11 +51,13 @@ export default function ReportingPortalPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <div className="space-y-1">
-        <span className="text-xs font-semibold uppercase tracking-wide text-brand-600">
+      <div className="ui-card p-6 space-y-1.5 bg-gradient-to-br from-white to-slate-50">
+        <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
           Report an Issue
         </span>
-        <h1 className="text-2xl font-bold text-slate-900">{portalApp.name}</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          {portalApp.name}
+        </h1>
         {portalApp.description && <p className="text-sm text-slate-600">{portalApp.description}</p>}
       </div>
 

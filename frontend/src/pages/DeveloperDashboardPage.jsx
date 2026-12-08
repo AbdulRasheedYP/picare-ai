@@ -107,35 +107,30 @@ export default function DeveloperDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="ui-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link to="/onboarding" className="text-xs font-medium text-brand-600 hover:underline">
-            ← Back to Organizations & Apps
+          <Link to="/onboarding" className="text-xs font-semibold text-brand-600 hover:underline">
+            ← Back to Organizations &amp; Apps
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
             {app?.name || 'Application'} Dashboard
           </h1>
           {app?.reporting_slug && (
             <p className="text-xs text-slate-500 mt-0.5">
-              Portal slug: <span className="font-mono">/report/{app.reporting_slug}</span>
+              Portal slug:{' '}
+              <span className="font-mono text-slate-700">/report/{app.reporting_slug}</span>
             </p>
           )}
         </div>
 
         <div className="flex flex-wrap gap-2">
           {app?.reporting_slug && (
-            <Link
-              to={`/report/${app.reporting_slug}`}
-              className="inline-flex items-center min-h-[44px] px-4 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
+            <Link to={`/report/${app.reporting_slug}`} className="ui-btn-secondary text-xs px-4">
               Open Reporting Portal
             </Link>
           )}
-          <Link
-            to={`/apps/${appId}/settings`}
-            className="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
-          >
-            App Settings & Team
+          <Link to={`/apps/${appId}/settings`} className="ui-btn-primary text-xs px-4">
+            App Settings &amp; Team
           </Link>
         </div>
       </div>

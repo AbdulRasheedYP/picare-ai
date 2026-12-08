@@ -16,7 +16,7 @@ export default function StatusTimeline({ currentStatus, aiStatus }) {
   const isAiRunning = aiStatus === 'pending' || aiStatus === 'processing';
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm">
+    <div className="ui-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900">Issue Progress</h2>
         {isAiRunning && (
