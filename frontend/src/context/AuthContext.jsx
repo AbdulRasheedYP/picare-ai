@@ -45,7 +45,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (window.Pi && typeof window.Pi.init === 'function') {
+    const insidePiBrowser =
+      typeof navigator !== 'undefined' &&
+      (/PiBrowser/i.test(navigator.userAgent) || window.self !== window.top);
+    if (insidePiBrowser && window.Pi && typeof window.Pi.init === 'function') {
       window.Pi.init({
         version: '2.0',
         sandbox: import.meta.env.VITE_PI_SANDBOX === 'true',
@@ -62,6 +65,12 @@ export function AuthProvider({ children }) {
       throw new Error(msg);
     }
     try {
+      if (typeof window.Pi.init === 'function') {
+        window.Pi.init({
+          version: '2.0',
+          sandbox: import.meta.env.VITE_PI_SANDBOX === 'true',
+        });
+      }
       const authResult = await window.Pi.authenticate(
         ['username', 'payments'],
         handleIncompletePaymentFound,

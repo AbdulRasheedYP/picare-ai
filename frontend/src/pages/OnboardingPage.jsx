@@ -46,7 +46,7 @@ function WizardStepper({ currentStep }) {
               </span>
               <div className="min-w-0">
                 <p
-                  className={`text-xs font-bold truncate ${
+                  className={`text-xs font-bold leading-snug ${
                     isCurrent
                       ? 'text-brand-900'
                       : isCompleted
@@ -56,7 +56,9 @@ function WizardStepper({ currentStep }) {
                 >
                   {step.title}
                 </p>
-                <p className="text-[11px] text-slate-500 truncate">{step.desc}</p>
+                <p className="text-[11px] text-slate-500 leading-snug hidden sm:block">
+                  {step.desc}
+                </p>
               </div>
             </li>
           );
@@ -142,6 +144,10 @@ export default function OnboardingPage() {
       loadApps(selectedOrgId);
     }
   }, [loadApps, selectedOrgId]);
+
+  useEffect(() => {
+    window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }, [wizardStep]);
 
   const selectedOrg = orgs.find((o) => o.id === selectedOrgId) || null;
 
@@ -229,7 +235,7 @@ export default function OnboardingPage() {
                   setWizardStep(4);
                 }}
                 className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition ${
-                  wizardStep === 4
+                  wizardStep === 4 && !newlyCreatedApp
                     ? 'border-brand-500 bg-brand-50 text-brand-700'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
@@ -250,10 +256,9 @@ export default function OnboardingPage() {
       ) : wizardStep === 2 ? (
         <div className="space-y-5">
           {orgs.length === 0 ? (
-            <EmptyState
-              title="No organizations yet"
-              description="Step 2: Create your first organization below to continue to app registration."
-            />
+            <p className="text-xs font-medium text-slate-500 px-1">
+              No organizations yet — create your first workspace below to continue.
+            </p>
           ) : (
             !showNewOrgForm && (
               <div className="ui-card p-6 space-y-5">
@@ -446,13 +451,6 @@ export default function OnboardingPage() {
                     Manage portals, teams, and developer triage dashboards.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setWizardStep(3)}
-                  className="ui-btn-primary text-xs px-4"
-                >
-                  + Register Application
-                </button>
               </div>
 
               {loadingApps ? (

@@ -188,7 +188,7 @@ export default function EcosystemDirectoryPage() {
               aria-label="Search Pi apps"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Pi apps by name or description..."
+              placeholder="Search Pi apps..."
               className="ui-input flex-1 min-w-[200px]"
             />
             <label className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -229,9 +229,9 @@ export default function EcosystemDirectoryPage() {
                       )}
                     </div>
 
-                    {app.description && (
-                      <p className="text-sm text-slate-600 line-clamp-2">{app.description}</p>
-                    )}
+                    <p className="text-sm text-slate-600 line-clamp-2 min-h-[2.5rem]">
+                      {app.description || 'Active Pi Application Reporting Portal'}
+                    </p>
 
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
@@ -245,8 +245,8 @@ export default function EcosystemDirectoryPage() {
                         />
                       </div>
                       <p className="text-[11px] text-slate-500">
-                        {app.total_reports} report(s) · {app.resolved_incidents} fixed ·{' '}
-                        {app.open_incidents} open
+                        {app.resolved_incidents} of {app.resolved_incidents + app.open_incidents}{' '}
+                        incident(s) resolved · {app.total_reports} report(s)
                       </p>
                     </div>
                   </div>
@@ -302,7 +302,7 @@ export default function EcosystemDirectoryPage() {
                       </span>
                     </div>
                     <span className="text-[11px] font-semibold text-emerald-700 shrink-0">
-                      {hunter.resolved_reports} fixed ({hunter.total_reports})
+                      {hunter.resolved_reports} fixed · {hunter.total_reports} reports
                     </span>
                   </li>
                 ))}

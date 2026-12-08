@@ -30,11 +30,11 @@ export default function KpiCards({ metrics, byCategory = {} }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {cards.map((card) => (
-          <div key={card.label} className="ui-card p-4 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <div key={card.label} className="ui-card p-4 flex flex-col justify-between min-h-[92px]">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 leading-snug">
               {card.label}
             </p>
-            <p className={`text-2xl font-extrabold tabular-nums ${card.tone}`}>{card.value}</p>
+            <p className={`text-2xl font-extrabold tabular-nums pt-2 ${card.tone}`}>{card.value}</p>
           </div>
         ))}
       </div>

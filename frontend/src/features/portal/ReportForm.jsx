@@ -102,7 +102,7 @@ export default function ReportForm({ portalApp, onSubmitted }) {
         <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
           What kind of problem is it?
         </span>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           {categories.map((cat) => {
             const active = category === cat;
             return (
@@ -110,7 +110,7 @@ export default function ReportForm({ portalApp, onSubmitted }) {
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border transition ${
+                className={`min-h-[44px] px-3 sm:px-4 rounded-xl text-xs font-semibold border text-center transition ${
                   active
                     ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
                     : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
@@ -133,7 +133,7 @@ export default function ReportForm({ portalApp, onSubmitted }) {
           required
           minLength={5}
           maxLength={200}
-          placeholder="e.g., Payment screen spins forever after checkout"
+          placeholder="e.g., Payment screen stalls"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           className="ui-input mt-1.5"

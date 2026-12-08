@@ -28,6 +28,7 @@ export default function DeveloperDashboardPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingList, setLoadingList] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [error, setError] = useState(null);
 
   const loadDashboardOverview = useCallback(async () => {
@@ -124,9 +125,26 @@ export default function DeveloperDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {app?.reporting_url && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard?.writeText(app.reporting_url);
+                  setCopiedLink(true);
+                  setTimeout(() => setCopiedLink(false), 2000);
+                } catch {
+                  setCopiedLink(false);
+                }
+              }}
+              className="ui-btn-secondary text-xs px-4"
+            >
+              {copiedLink ? 'Copied!' : 'Copy Portal Link'}
+            </button>
+          )}
           {app?.reporting_slug && (
             <Link to={`/report/${app.reporting_slug}`} className="ui-btn-secondary text-xs px-4">
-              Open Reporting Portal
+              Preview Reporting Portal
             </Link>
           )}
           <Link to={`/apps/${appId}/settings`} className="ui-btn-primary text-xs px-4">
