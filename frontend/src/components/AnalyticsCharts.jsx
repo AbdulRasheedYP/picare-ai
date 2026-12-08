@@ -166,9 +166,7 @@ export function HorizontalBarChart({
             return (
               <li key={item.label} className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-slate-700 capitalize truncate">
-                    {item.label}
-                  </span>
+                  <span className="font-medium text-slate-700 truncate">{item.label}</span>
                   <span className="font-bold text-slate-900 tabular-nums shrink-0">
                     {item.displayValue ?? item.value}
                   </span>

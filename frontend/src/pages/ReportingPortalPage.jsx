@@ -125,15 +125,15 @@ export default function ReportingPortalPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-5">
-      <header className="ui-card p-4 sm:p-5 bg-gradient-to-br from-white via-white to-brand-50/40 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0 flex-1">
+      <header className="ui-card p-4 sm:p-5 bg-gradient-to-br from-white via-white to-brand-50/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-4">
+        <div className="space-y-1.5 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
               Live App Pulse &amp; Support Portal
             </span>
             {pulse && (
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${healthMeta.classes}`}
+                className={`inline-flex items-center whitespace-nowrap gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${healthMeta.classes}`}
               >
                 <span className={`h-2 w-2 rounded-full ${healthMeta.dot}`} />
                 {healthMeta.label}
@@ -151,7 +151,7 @@ export default function ReportingPortalPage() {
         </div>
 
         {pulse && (
-          <div className="flex items-center gap-4 shrink-0 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5">
+          <div className="flex items-center justify-between sm:justify-start gap-4 shrink-0 w-full sm:w-auto rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5">
             <RadialProgressRing
               value={pulse.resolution_rate_pct}
               label="Resolution"

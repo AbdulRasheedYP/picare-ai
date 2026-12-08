@@ -9,6 +9,16 @@ import { useAuth } from '../context/AuthContext';
 import IncidentTable from '../features/dashboard/IncidentTable';
 import KpiCards from '../features/dashboard/KpiCards';
 
+const CATEGORY_LABELS = {
+  payment: 'Payment',
+  auth: 'Auth',
+  crash: 'Crash',
+  performance: 'Performance',
+  ui_ux: 'UI/UX',
+  integration: 'Integration',
+  other: 'Other',
+};
+
 const DEFAULT_FILTERS = {
   q: '',
   status: '',
@@ -126,7 +136,7 @@ export default function DeveloperDashboardPage() {
   const categoryBars = Object.entries(dashboard?.by_category || {})
     .sort((a, b) => b[1] - a[1])
     .map(([cat, count]) => ({
-      label: cat.replace('_', '/'),
+      label: CATEGORY_LABELS[cat] || cat.replace('_', '/'),
       value: count,
       colorClass: cat === 'payment' ? 'bg-brand-600' : 'bg-indigo-500',
     }));
