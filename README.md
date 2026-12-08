@@ -20,8 +20,9 @@ PiCare AI helps Pi ecosystem application developers and businesses collect custo
 
 | Document | Description |
 |---|---|
-| [PI](./PI) | Updated MVP Product Requirements Document (PRD) |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | Modular Monolith architecture, module boundaries & request flow |
+| [docs/PI](./docs/PI) | Updated MVP Product Requirements Document (PRD) |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Modular Monolith architecture, module boundaries & request flow |
+| [docs/CONTRIBUTING.md](./docs/CONTRIBUTING.md) | Granular Git branching workflow & commit conventions |
 | [docs/01-database-design.md](./docs/01-database-design.md) | ERD, full PostgreSQL + `pgvector` DDL, indexes & multi-tenant isolation |
 | [docs/02-api-specification.md](./docs/02-api-specification.md) | Complete `/api/v1` REST contracts, schemas & error codes |
 | [docs/03-ai-pipeline-and-prompts.md](./docs/03-ai-pipeline-and-prompts.md) | Gemini investigation pipeline, PII redaction & `pgvector` thresholds |

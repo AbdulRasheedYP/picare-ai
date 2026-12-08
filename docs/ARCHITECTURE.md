@@ -10,16 +10,17 @@
 
 | Document | Purpose |
 |---|---|
-| [README.md](./README.md) | Project overview, quick start, environment & documentation map |
+| [README.md](../README.md) | Project overview, quick start, environment & documentation map |
 | [PI](./PI) | Updated MVP Product Requirements Document |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Modular Monolith architecture, module boundaries, tech stack & data flow |
-| [docs/01-database-design.md](./docs/01-database-design.md) | ERD, full PostgreSQL + `pgvector` DDL, indexes, tenant isolation & migrations |
-| [docs/02-api-specification.md](./docs/02-api-specification.md) | Complete `/api/v1` REST contracts, schemas, error format & RBAC matrix |
-| [docs/03-ai-pipeline-and-prompts.md](./docs/03-ai-pipeline-and-prompts.md) | Gemini multimodal analysis, `pgvector` duplicate detection, guardrails & prompts |
-| [docs/04-security-privacy-compliance.md](./docs/04-security-privacy-compliance.md) | Pi Auth verification, security controls, PII redaction & Pi Mainnet compliance |
-| [docs/05-frontend-ux-spec.md](./docs/05-frontend-ux-spec.md) | React + Tailwind route map, component hierarchy, UX states & Pi Browser rules |
-| [docs/06-sprint-and-engineering-plan.md](./docs/06-sprint-and-engineering-plan.md) | Ticket-by-ticket dev plan (Sprints 0–4), P0 traceability & acceptance tests |
-| [docs/07-quality-testing-and-devops-plan.md](./docs/07-quality-testing-and-devops-plan.md) | `pytest`, `ruff`, `mypy`, `bandit`, `eslint`, `pre-commit` & CI security gates |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Granular Git branching workflow & commit conventions |
+| [01-database-design.md](./01-database-design.md) | ERD, full PostgreSQL + `pgvector` DDL, indexes, tenant isolation & migrations |
+| [02-api-specification.md](./02-api-specification.md) | Complete `/api/v1` REST contracts, schemas, error format & RBAC matrix |
+| [03-ai-pipeline-and-prompts.md](./03-ai-pipeline-and-prompts.md) | Gemini multimodal analysis, `pgvector` duplicate detection, guardrails & prompts |
+| [04-security-privacy-compliance.md](./04-security-privacy-compliance.md) | Pi Auth verification, security controls, PII redaction & Pi Mainnet compliance |
+| [05-frontend-ux-spec.md](./05-frontend-ux-spec.md) | React + Tailwind route map, component hierarchy, UX states & Pi Browser rules |
+| [06-sprint-and-engineering-plan.md](./06-sprint-and-engineering-plan.md) | Ticket-by-ticket dev plan (Sprints 0–4), P0 traceability & acceptance tests |
+| [07-quality-testing-and-devops-plan.md](./07-quality-testing-and-devops-plan.md) | `pytest`, `ruff`, `mypy`, `bandit`, `eslint`, `pre-commit` & CI security gates |
 
 ---
 

@@ -6,10 +6,10 @@ This file defines the mandatory engineering rules, architectural boundaries, sec
 
 ## 1. Source of Truth & Scope Guardrails
 
-1. **Product Scope:** Read [PI](./PI) before implementing features.
+1. **Product Scope:** Read [docs/PI](./docs/PI) before implementing features.
    - MVP uses **Method 1 (Reporting Portal)** only. **Do NOT implement a developer issue-ingestion API or SDK in MVP** (deferred to P2).
 2. **Reference Docs (Keep in Sync):**
-   - Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md)
+   - Architecture: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
    - Database DDL: [docs/01-database-design.md](./docs/01-database-design.md)
    - REST API Contracts: [docs/02-api-specification.md](./docs/02-api-specification.md)
    - AI Pipeline: [docs/03-ai-pipeline-and-prompts.md](./docs/03-ai-pipeline-and-prompts.md)
@@ -17,7 +17,7 @@ This file defines the mandatory engineering rules, architectural boundaries, sec
    - Frontend UX: [docs/05-frontend-ux-spec.md](./docs/05-frontend-ux-spec.md)
    - Sprint Backlog: [docs/06-sprint-and-engineering-plan.md](./docs/06-sprint-and-engineering-plan.md)
    - Testing & DevSecOps: [docs/07-quality-testing-and-devops-plan.md](./docs/07-quality-testing-and-devops-plan.md)
-   - Git Workflow: [CONTRIBUTING.md](./CONTRIBUTING.md)
+   - Git Workflow: [docs/CONTRIBUTING.md](./docs/CONTRIBUTING.md)
 
 ---
 
@@ -35,7 +35,7 @@ This file defines the mandatory engineering rules, architectural boundaries, sec
 - **Strict Separation:**
   - **Backend code (`backend/`):** All Python/FastAPI code, SQLAlchemy models, Alembic migrations, Gemini AI pipeline, and backend tests **must** live strictly inside `backend/`. Never place backend Python files in the repo root or inside `frontend/`.
   - **Frontend code (`frontend/`):** All React/JavaScript/Tailwind UI code, Pi SDK client wrappers, and frontend tests **must** live strictly inside `frontend/`. Never place frontend JS/JSX/CSS files in the repo root or inside `backend/`.
-  - **Repo Root:** Reserved strictly for repository-level documentation and shared config (`README.md`, `PI`, `ARCHITECTURE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.pre-commit-config.yaml`, `.github/`).
+  - **Repo Root:** Reserved strictly for `README.md`, `AGENTS.md`, `docs/`, and shared config (`docker-compose.yml`, `.env.example`, `.gitignore`, `.pre-commit-config.yaml`, `.github/`). All planning/architecture/PRD docs live inside `docs/`.
 
 ---
 

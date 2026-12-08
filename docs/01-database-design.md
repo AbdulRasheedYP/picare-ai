@@ -2,7 +2,7 @@
 
 **Database Engine:** PostgreSQL 16+ with `pgcrypto` and `pgvector` (`vector`) extensions  
 **Migrations:** Alembic (async SQLAlchemy 2.0)  
-**Architecture Alignment:** Modular Monolith ([ARCHITECTURE.md](../ARCHITECTURE.md))
+**Architecture Alignment:** Modular Monolith ([ARCHITECTURE.md](./ARCHITECTURE.md))
 
 ---
 

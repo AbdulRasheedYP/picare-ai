@@ -1,7 +1,7 @@
 # 02 – REST API Specification (`/api/v1`)
 
 **Protocol:** HTTPS + JSON (`multipart/form-data` for report screenshot uploads)  
-**Scope:** MVP (Reporting Portal + Developer Dashboard + Pi Auth — no Developer Ingestion API in MVP per [PI](../PI))
+**Scope:** MVP (Reporting Portal + Developer Dashboard + Pi Auth — no Developer Ingestion API in MVP per [PI](./PI))
 
 ---
 

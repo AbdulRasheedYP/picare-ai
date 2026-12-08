@@ -1,6 +1,6 @@
 # 06 – Complete Development & Sprint Execution Plan
 
-**Source of Truth:** [PI](../PI) (Sections 1–9) & [ARCHITECTURE.md](../ARCHITECTURE.md)  
+**Source of Truth:** [PI](./PI) (Sections 1–9) & [ARCHITECTURE.md](./ARCHITECTURE.md)  
 **Target:** Production-grade Modular Monolith MVP covering all **17 P0 features**, **4 MVP workflows**, and **9 Acceptance Criteria**.
 
 ---
@@ -84,7 +84,7 @@
 
 ---
 
-## 4. PRD Acceptance Criteria Verification Scenarios (Section 7 of [PI](../PI))
+## 4. PRD Acceptance Criteria Verification Scenarios (Section 7 of [PI](./PI))
 
 Every release candidate must pass this exact 9-step E2E verification flow:
 1. **Register App:** Developer signs in via Pi Auth, creates an org, and registers an app.
@@ -99,7 +99,7 @@ Every release candidate must pass this exact 9-step E2E verification flow:
 
 ---
 
-## 5. Success Metrics Instrumentation (Section 8 of [PI](../PI))
+## 5. Success Metrics Instrumentation (Section 8 of [PI](./PI))
 
 All MVP metrics defined in PRD Section 8 are directly computable from the schema without third-party trackers:
 - **Adoption:** `COUNT(organizations)`, `COUNT(applications WHERE is_active)`, `COUNT(issue_reports)`
