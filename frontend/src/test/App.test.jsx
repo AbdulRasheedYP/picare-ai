@@ -55,6 +55,9 @@ describe('PiCare AI Frontend Routes', () => {
     );
 
     expect(await screen.findByRole('heading', { name: /privacy policy/i })).toBeInTheDocument();
+    expect(screen.getByText(/exif\/gps location metadata/i)).toBeInTheDocument();
+    expect(screen.getByText(/secret redaction/i)).toBeInTheDocument();
+    expect(screen.getByText(/strict multi-tenant isolation/i)).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /onboarding/i })).toBeInTheDocument();
   });
 });
