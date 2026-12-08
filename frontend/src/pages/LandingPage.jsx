@@ -1,18 +1,37 @@
+import { Link } from 'react-router-dom';
+import PiSignInButton from '../components/PiSignInButton';
+import { useAuth } from '../context/AuthContext';
+
 export default function LandingPage() {
+  const { user } = useAuth();
+
   return (
     <section className="space-y-8">
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-10 shadow-sm">
+      <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-10 shadow-sm space-y-5">
         <span className="inline-block rounded-full bg-brand-50 text-brand-700 text-xs font-semibold px-3 py-1">
           Pi Ecosystem Issue Intelligence
         </span>
-        <h1 className="mt-4 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900">
           Turn user bug reports into structured developer intelligence.
         </h1>
-        <p className="mt-3 text-slate-600 max-w-2xl text-sm sm:text-base">
+        <p className="text-slate-600 max-w-2xl text-sm sm:text-base">
           PiCare AI helps Pi application developers and businesses collect customer issues via a
           dedicated Reporting Portal, group duplicates automatically, and investigate root causes
           with AI assistance.
         </p>
+
+        {user ? (
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Link
+              to="/onboarding"
+              className="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700"
+            >
+              Open Developer Onboarding
+            </Link>
+          </div>
+        ) : (
+          <PiSignInButton />
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

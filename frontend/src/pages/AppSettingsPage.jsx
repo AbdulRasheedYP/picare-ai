@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { getApplication, updateApplication } from '../api/tenancyApi';
+import { ErrorBanner, LoadingState } from '../components/EmptyState';
+import PiSignInButton from '../components/PiSignInButton';
+import { useAuth } from '../context/AuthContext';
+import TeamMembersPanel from '../features/onboarding/TeamMembersPanel';
+
+export default function AppSettingsPage() {
+  const { appId } = useParams();
+  const { user, organizations, loading: authLoading } = useAuth();
+  const [app, setApp] = useState(null);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [piAppUrl, setPiAppUrl] = useState('');
+  const [isActive, setIsActive] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [savedMsg, setSavedMsg] = useState('');
+
+  const loadApp = useCallback(async () => {
+    if (!user || !appId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getApplication(appId);
+      setApp(data);
+      setName(data.name);
+      setDescription(data.description || '');
+      setPiAppUrl(data.pi_app_url || '');
+      setIsActive(data.is_active);
+    } catch (err) {
+      setError(err.message || 'Unable to load application settings.');
+    } finally {
+      setLoading(false);
+    }
+  }, [appId, user]);
+
+  useEffect(() => {
+    loadApp();
+  }, [loadApp]);
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    setSavedMsg('');
+    try {
+      const updated = await updateApplication(appId, {
+        name: name.trim(),
+        description: description.trim(),
+        pi_app_url: piAppUrl.trim() || null,
+        is_active: isActive,
+      });
+      setApp(updated);
+      setSavedMsg('Application settings saved.');
+    } catch (err) {
+      setError(err.message || 'Failed to update application settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (authLoading || loading) {
+    return <LoadingState message="Loading application settings..." />;
+  }
+
+  if (!user) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+        <h1 className="text-xl font-bold text-slate-900">Sign in required</h1>
+        <PiSignInButton />
+      </div>
+    );
+  }
+
+  if (!app) {
+    return (
+      <div className="space-y-4">
+        <ErrorBanner message={error || 'Application not found.'} onRetry={loadApp} />
+        <Link to="/onboarding" className="text-sm font-medium text-brand-600 hover:underline">
+          ← Back to Onboarding
+        </Link>
+      </div>
+    );
+  }
+
+  const orgMembership = organizations.find((o) => o.organization_id === app.organization_id);
+  const callerRole = orgMembership?.role || 'viewer';
+  const canEdit = callerRole === 'owner' || callerRole === 'admin';
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Link to="/onboarding" className="text-xs font-medium text-brand-600 hover:underline">
+            ← Back to Organizations & Apps
+          </Link>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">{app.name} Settings</h1>
+          <p className="text-xs font-mono text-slate-500">{app.app_identifier}</p>
+        </div>
+      </div>
+
+      <ErrorBanner message={error} onRetry={loadApp} />
+
+      <form
+        onSubmit={handleSave}
+        className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm"
+      >
+        <h2 className="text-base font-semibold text-slate-900">Application Configuration</h2>
+
+        <div>
+          <label htmlFor="settings-name" className="block text-xs font-medium text-slate-700">
+            Application Name
+          </label>
+          <input
+            id="settings-name"
+            type="text"
+            disabled={!canEdit}
+            required
+            minLength={2}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm disabled:bg-slate-100"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="settings-desc" className="block text-xs font-medium text-slate-700">
+            Description
+          </label>
+          <textarea
+            id="settings-desc"
+            rows={3}
+            disabled={!canEdit}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm disabled:bg-slate-100"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="settings-url" className="block text-xs font-medium text-slate-700">
+            Pi App / PiNet URL
+          </label>
+          <input
+            id="settings-url"
+            type="url"
+            disabled={!canEdit}
+            value={piAppUrl}
+            onChange={(e) => setPiAppUrl(e.target.value)}
+            className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm disabled:bg-slate-100"
+          />
+        </div>
+
+        <label className="flex items-center gap-3 min-h-[44px] text-sm text-slate-700">
+          <input
+            type="checkbox"
+            disabled={!canEdit}
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+            className="h-5 w-5 rounded border-slate-300"
+          />
+          <span>Reporting Portal active (accepting customer issue reports)</span>
+        </label>
+
+        {savedMsg && <p className="text-xs font-medium text-emerald-700">{savedMsg}</p>}
+
+        {canEdit && (
+          <button
+            type="submit"
+            disabled={saving}
+            className="min-h-[44px] px-5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : 'Save Settings'}
+          </button>
+        )}
+      </form>
+
+      <TeamMembersPanel organizationId={app.organization_id} callerRole={callerRole} />
+    </div>
+  );
+}

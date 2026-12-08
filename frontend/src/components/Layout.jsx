@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 export default function Layout({ children }) {
+  const { user, signOut } = useAuth();
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <header className="bg-white border-b border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-5xl mx-auto px-4 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2 font-bold text-lg text-slate-900">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white text-sm">
               PC
@@ -12,13 +15,32 @@ export default function Layout({ children }) {
             <span>PiCare AI</span>
           </Link>
 
-          <nav className="flex items-center gap-3 text-sm font-medium">
+          <nav className="flex flex-wrap items-center gap-2 text-sm font-medium">
+            <Link
+              to="/onboarding"
+              className="inline-flex items-center min-h-[44px] px-3 text-slate-700 hover:text-slate-900"
+            >
+              Onboarding
+            </Link>
             <Link
               to="/privacy"
               className="inline-flex items-center min-h-[44px] px-3 text-slate-600 hover:text-slate-900"
             >
               Privacy
             </Link>
+
+            {user && (
+              <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+                <span className="text-xs font-mono text-slate-700">@{user.pi_username}</span>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="min-h-[44px] px-3 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Sign Out
+                </button>
+              </div>
+            )}
           </nav>
         </div>
       </header>

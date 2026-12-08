@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiRequest } from '../api/client';
+import { fetchMe, loginDevMock, loginWithPi, logout } from '../api/authApi';
 
 const AuthContext = createContext(null);
+
+const DEV_MOCK_ENABLED =
+  import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_MOCK_AUTH === 'true';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -13,7 +16,7 @@ export function AuthProvider({ children }) {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiRequest('/auth/me');
+      const data = await fetchMe();
       setUser(data.user);
       setOrganizations(data.organizations || []);
     } catch {
@@ -37,20 +40,43 @@ export function AuthProvider({ children }) {
   const signInWithPi = useCallback(async () => {
     setError(null);
     if (!window.Pi || typeof window.Pi.authenticate !== 'function') {
-      throw new Error('Pi Browser SDK is unavailable in this browser.');
+      const msg = 'Pi Browser SDK is unavailable. Open this app inside Pi Browser.';
+      setError(msg);
+      throw new Error(msg);
     }
-    const authResult = await window.Pi.authenticate(['username'], () => {});
-    const data = await apiRequest('/auth/pi', {
-      method: 'POST',
-      body: JSON.stringify({ access_token: authResult.accessToken }),
-    });
-    setUser(data.user);
-    await refreshSession();
-    return data.user;
+    try {
+      const authResult = await window.Pi.authenticate(['username'], () => {});
+      const data = await loginWithPi(authResult.accessToken);
+      setUser(data.user);
+      await refreshSession();
+      return data.user;
+    } catch (err) {
+      setError(err.message || 'Pi authentication failed.');
+      throw err;
+    }
   }, [refreshSession]);
 
+  const signInDevMock = useCallback(
+    async (piUid, piUsername) => {
+      if (!DEV_MOCK_ENABLED) {
+        throw new Error('Development mock sign-in is disabled.');
+      }
+      setError(null);
+      try {
+        const data = await loginDevMock(piUid, piUsername);
+        setUser(data.user);
+        await refreshSession();
+        return data.user;
+      } catch (err) {
+        setError(err.message || 'Mock sign-in failed.');
+        throw err;
+      }
+    },
+    [refreshSession],
+  );
+
   const signOut = useCallback(async () => {
-    await apiRequest('/auth/logout', { method: 'POST' });
+    await logout();
     setUser(null);
     setOrganizations([]);
   }, []);
@@ -62,7 +88,9 @@ export function AuthProvider({ children }) {
         organizations,
         loading,
         error,
+        devMockEnabled: DEV_MOCK_ENABLED,
         signInWithPi,
+        signInDevMock,
         signOut,
         refreshSession,
       }}
