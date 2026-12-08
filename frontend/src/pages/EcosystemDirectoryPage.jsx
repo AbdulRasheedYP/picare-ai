@@ -1,0 +1,316 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { approvePiPayment, completePiPayment, simulateDevPayment } from '../api/paymentsApi';
+import { getPortalDirectory } from '../api/reportingApi';
+import EmptyState, { ErrorBanner, LoadingState } from '../components/EmptyState';
+import { useAuth } from '../context/AuthContext';
+
+const BOOST_AMOUNT_PI = 1;
+
+export default function EcosystemDirectoryPage() {
+  const { user, devMockEnabled } = useAuth();
+  const [directory, setDirectory] = useState(null);
+  const [search, setSearch] = useState('');
+  const [proOnly, setProOnly] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [boostingId, setBoostingId] = useState('');
+  const [boostNotice, setBoostNotice] = useState('');
+
+  const loadDirectory = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getPortalDirectory();
+      setDirectory(data);
+    } catch (err) {
+      setError(err.message || 'Unable to load Pi Ecosystem Directory.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDirectory();
+  }, [loadDirectory]);
+
+  const handleBoostApp = async (app) => {
+    if (!user) {
+      setError('Sign in with Pi first to boost bug triage priority.');
+      return;
+    }
+    setBoostingId(app.id);
+    setError(null);
+    setBoostNotice('');
+
+    if (typeof window !== 'undefined' && typeof window.Pi?.createPayment === 'function') {
+      window.Pi.createPayment(
+        {
+          amount: BOOST_AMOUNT_PI,
+          memo: `Priority Bug Boost for ${app.name}`,
+          metadata: { payment_type: 'priority_bug_boost', application_id: app.id },
+        },
+        {
+          onReadyForServerApproval: async (paymentId) => {
+            try {
+              await approvePiPayment({
+                payment_id: paymentId,
+                payment_type: 'priority_bug_boost',
+                application_id: app.id,
+                amount_pi: BOOST_AMOUNT_PI,
+                memo: `Priority Bug Boost for ${app.name}`,
+              });
+            } catch (err) {
+              setError(err.message || 'Boost approval failed.');
+              setBoostingId('');
+            }
+          },
+          onReadyForServerCompletion: async (paymentId, txid) => {
+            try {
+              await completePiPayment({ payment_id: paymentId, txid });
+              setBoostNotice(`Sent ${BOOST_AMOUNT_PI} π Priority Boost to ${app.name}!`);
+            } catch (err) {
+              setError(err.message || 'Boost completion failed.');
+            } finally {
+              setBoostingId('');
+            }
+          },
+          onCancel: () => setBoostingId(''),
+          onError: (err) => {
+            setError(err?.message || 'Pi payment failed.');
+            setBoostingId('');
+          },
+        },
+      );
+      return;
+    }
+
+    if (devMockEnabled) {
+      try {
+        await simulateDevPayment({
+          payment_type: 'priority_bug_boost',
+          application_id: app.id,
+          amount_pi: BOOST_AMOUNT_PI,
+          memo: `Priority Bug Boost for ${app.name}`,
+        });
+        setBoostNotice(`Dev simulated ${BOOST_AMOUNT_PI} π Priority Boost for ${app.name}!`);
+      } catch (err) {
+        setError(err.message || 'Could not simulate priority boost.');
+      } finally {
+        setBoostingId('');
+      }
+      return;
+    }
+
+    setBoostingId('');
+    setError('Open inside Pi Browser to send a Pi Priority Boost.');
+  };
+
+  if (loading) {
+    return <LoadingState message="Loading Pi Ecosystem Reliability Directory..." />;
+  }
+
+  const apps = (directory?.apps || []).filter((app) => {
+    if (proOnly && app.plan !== 'pro') {
+      return false;
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      return (
+        app.name.toLowerCase().includes(q) || (app.description || '').toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const summary = directory?.summary || {
+    active_apps: 0,
+    total_reports: 0,
+    total_resolved_incidents: 0,
+  };
+  const hunters = directory?.top_bug_hunters || [];
+
+  return (
+    <div className="space-y-8">
+      <section className="ui-card p-6 sm:p-8 bg-gradient-to-br from-white to-brand-50/40 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <span className="inline-flex items-center rounded-full bg-brand-50 border border-brand-100 px-3 py-0.5 text-xs font-semibold text-brand-700">
+              Pi Ecosystem Live Transparency
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              Pi App Reliability Directory
+            </h1>
+            <p className="text-sm text-slate-600">
+              Explore active Pi applications, inspect bug resolution rates, submit issues in
+              seconds, and earn recognition as a verified Pioneer Bug Hunter.
+            </p>
+          </div>
+          <Link to="/onboarding" className="ui-btn-primary text-xs px-4">
+            + Register Your Pi App
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3 pt-1">
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+            <p className="text-[11px] font-semibold uppercase text-slate-500">Active Pi Apps</p>
+            <p className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">
+              {summary.active_apps}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+            <p className="text-[11px] font-semibold uppercase text-slate-500">Reports Analyzed</p>
+            <p className="text-xl sm:text-2xl font-extrabold text-brand-700 tabular-nums">
+              {summary.total_reports}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+            <p className="text-[11px] font-semibold uppercase text-slate-500">Issues Resolved</p>
+            <p className="text-xl sm:text-2xl font-extrabold text-emerald-700 tabular-nums">
+              {summary.total_resolved_incidents}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <ErrorBanner message={error} onRetry={loadDirectory} />
+      {boostNotice && (
+        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+          {boostNotice}
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-12 items-start">
+        <div className="lg:col-span-8 space-y-4">
+          <div className="ui-card p-4 flex flex-wrap items-center gap-3">
+            <input
+              type="search"
+              aria-label="Search Pi apps"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search Pi apps by name or description..."
+              className="ui-input flex-1 min-w-[200px]"
+            />
+            <label className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={proOnly}
+                onChange={(e) => setProOnly(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-brand-600"
+              />
+              <span>PRO Verified Only</span>
+            </label>
+          </div>
+
+          {apps.length === 0 ? (
+            <EmptyState
+              title="No matching Pi apps found"
+              description="Register your Pi application in the 4-step Onboarding Wizard to showcase it here."
+            />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {apps.map((app) => (
+                <article
+                  key={app.id}
+                  className="ui-card p-5 space-y-4 flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900">{app.name}</h2>
+                        <p className="text-xs font-mono text-slate-500">
+                          /report/{app.reporting_slug}
+                        </p>
+                      </div>
+                      {app.plan === 'pro' && (
+                        <span className="rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                          PRO
+                        </span>
+                      )}
+                    </div>
+
+                    {app.description && (
+                      <p className="text-sm text-slate-600 line-clamp-2">{app.description}</p>
+                    )}
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-500 font-medium">Resolution Rate</span>
+                        <span className="font-bold text-slate-800">{app.resolution_rate_pct}%</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-emerald-500 transition-all"
+                          style={{ width: `${app.resolution_rate_pct}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        {app.total_reports} report(s) · {app.resolved_incidents} fixed ·{' '}
+                        {app.open_incidents} open
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Link
+                      to={`/report/${app.reporting_slug}`}
+                      className="ui-btn-primary text-xs px-3.5 flex-1"
+                    >
+                      Report Bug
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={boostingId === app.id}
+                      onClick={() => handleBoostApp(app)}
+                      className="ui-btn-secondary text-xs px-3"
+                    >
+                      {boostingId === app.id ? 'Boosting...' : `Boost (${BOOST_AMOUNT_PI} π)`}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <aside className="lg:col-span-4 space-y-4">
+          <div className="ui-card p-5 space-y-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Top Pioneer Bug Hunters</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Community members helping Pi apps ship reliable fixes
+              </p>
+            </div>
+
+            {hunters.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Submit a helpful bug report to appear on the ecosystem leaderboard.
+              </p>
+            ) : (
+              <ul className="space-y-2.5">
+                {hunters.map((hunter, idx) => (
+                  <li
+                    key={hunter.pi_username}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">
+                        {idx + 1}
+                      </span>
+                      <span className="truncate text-xs font-mono font-semibold text-slate-800">
+                        @{hunter.pi_username}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-emerald-700 shrink-0">
+                      {hunter.resolved_reports} fixed ({hunter.total_reports})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

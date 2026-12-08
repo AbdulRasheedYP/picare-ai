@@ -48,13 +48,24 @@ export default function LandingPage() {
                 <span>Open Developer Onboarding</span>
                 <span aria-hidden="true">→</span>
               </Link>
+              <Link to="/directory" className="ui-btn-secondary">
+                Explore Pi Apps Directory
+              </Link>
               <Link to="/my-reports" className="ui-btn-secondary">
                 My Submitted Reports
               </Link>
             </div>
           ) : (
-            <div className="pt-2">
+            <div className="pt-2 space-y-3">
               <PiSignInButton />
+              <div>
+                <Link
+                  to="/directory"
+                  className="inline-flex items-center text-xs font-semibold text-brand-600 hover:underline"
+                >
+                  Browse Public Pi App Reliability Directory →
+                </Link>
+              </div>
             </div>
           )}
         </div>

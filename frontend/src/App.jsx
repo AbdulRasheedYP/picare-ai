@@ -3,6 +3,7 @@ import Layout from './components/Layout';
 import { AuthProvider } from './context/AuthContext';
 import AppSettingsPage from './pages/AppSettingsPage';
 import DeveloperDashboardPage from './pages/DeveloperDashboardPage';
+import EcosystemDirectoryPage from './pages/EcosystemDirectoryPage';
 import IncidentWorkspacePage from './pages/IncidentWorkspacePage';
 import LandingPage from './pages/LandingPage';
 import MyReportsPage from './pages/MyReportsPage';
@@ -16,6 +17,7 @@ export function AppRoutes() {
     <Layout>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/directory" element={<EcosystemDirectoryPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/apps/:appId/settings" element={<AppSettingsPage />} />
         <Route path="/apps/:appId/dashboard" element={<DeveloperDashboardPage />} />

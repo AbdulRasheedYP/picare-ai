@@ -8,6 +8,7 @@ export default function Layout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
+    { to: '/directory', label: 'Directory' },
     ...(user ? [{ to: '/my-reports', label: 'My Reports' }] : []),
     { to: '/onboarding', label: 'Onboarding' },
     { to: '/privacy', label: 'Privacy' },
