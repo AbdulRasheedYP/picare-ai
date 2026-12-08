@@ -14,7 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.incidents.contracts import get_incident_tracking_summary
 from app.modules.reporting.contracts import (
     AttachmentForAIDTO,
+    FollowupForDashboardDTO,
     ReportForAIDTO,
+    ReportForDashboardDTO,
     ReportSubmittedEvent,
 )
 from app.modules.reporting.media import build_attachment_storage_key, validate_and_sanitize_image
@@ -514,3 +516,306 @@ async def apply_report_ai_state(
         report.embedding = embedding
     if ai_error_message is not None:
         report.ai_error_message = ai_error_message[:1000]
+
+
+def _to_dashboard_dto(
+    report: IssueReport,
+    attachments: list[ReportAttachment],
+    followups: list[ReportFollowup],
+) -> ReportForDashboardDTO:
+    emb = [float(v) for v in report.embedding] if report.embedding is not None else None
+    return ReportForDashboardDTO(
+        id=report.id,
+        application_id=report.application_id,
+        incident_id=report.incident_id,
+        reporter_user_id=report.reporter_user_id,
+        tracking_ref=report.tracking_ref,
+        title=report.title,
+        description=report.description,
+        category=report.category,
+        steps_to_reproduce=report.steps_to_reproduce,
+        device_browser_info=report.device_browser_info,
+        ai_status=report.ai_status,
+        duplicate_confidence=report.duplicate_confidence,
+        duplicate_review_status=report.duplicate_review_status,
+        status=report.status,
+        embedding=emb,
+        attachments=[
+            AttachmentForAIDTO(id=a.id, storage_key=a.storage_key, mime_type=a.mime_type)
+            for a in attachments
+        ],
+        followups=[
+            FollowupForDashboardDTO(
+                id=f.id,
+                author_user_id=f.author_user_id,
+                author_role=f.author_role,
+                message=f.message,
+                is_public=f.is_public,
+                created_at=f.created_at,
+            )
+            for f in followups
+        ],
+        created_at=report.created_at,
+        updated_at=report.updated_at,
+    )
+
+
+async def fetch_app_report_counts(
+    session: AsyncSession,
+    application_id: UUID,
+) -> tuple[int, int]:
+    """Count total reports and reports needing duplicate review for an app."""
+    total = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(IssueReport)
+                .where(IssueReport.application_id == application_id)
+            )
+        ).scalar()
+        or 0
+    )
+    needs_review = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(IssueReport)
+                .where(
+                    IssueReport.application_id == application_id,
+                    IssueReport.duplicate_review_status == "needs_review",
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    return total, needs_review
+
+
+async def fetch_incident_ids_needing_review(
+    session: AsyncSession,
+    application_id: UUID,
+) -> set[UUID]:
+    """Return set of incident_ids with at least one report needing duplicate review."""
+    rows = (
+        await session.execute(
+            select(IssueReport.incident_id).where(
+                IssueReport.application_id == application_id,
+                IssueReport.duplicate_review_status == "needs_review",
+                IssueReport.incident_id.is_not(None),
+            )
+        )
+    ).all()
+    return {row[0] for row in rows if row[0] is not None}
+
+
+async def fetch_reports_for_incident(
+    session: AsyncSession,
+    incident_id: UUID,
+    application_id: UUID,
+) -> list[ReportForDashboardDTO]:
+    """Load all reports, attachments, and followups for an app-scoped incident."""
+    reports = (
+        (
+            await session.execute(
+                select(IssueReport)
+                .where(
+                    IssueReport.incident_id == incident_id,
+                    IssueReport.application_id == application_id,
+                )
+                .order_by(IssueReport.created_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not reports:
+        return []
+
+    report_ids = [r.id for r in reports]
+    atts = (
+        (
+            await session.execute(
+                select(ReportAttachment).where(
+                    ReportAttachment.application_id == application_id,
+                    ReportAttachment.report_id.in_(report_ids),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    followups = (
+        (
+            await session.execute(
+                select(ReportFollowup)
+                .where(
+                    ReportFollowup.application_id == application_id,
+                    ReportFollowup.report_id.in_(report_ids),
+                )
+                .order_by(ReportFollowup.created_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    atts_by_rep: dict[UUID, list[ReportAttachment]] = {}
+    for a in atts:
+        atts_by_rep.setdefault(a.report_id, []).append(a)
+
+    fus_by_rep: dict[UUID, list[ReportFollowup]] = {}
+    for f in followups:
+        fus_by_rep.setdefault(f.report_id, []).append(f)
+
+    return [
+        _to_dashboard_dto(r, atts_by_rep.get(r.id, []), fus_by_rep.get(r.id, [])) for r in reports
+    ]
+
+
+async def fetch_app_attachment_bytes(
+    session: AsyncSession,
+    application_id: UUID,
+    attachment_id: UUID,
+    storage: StorageService,
+) -> tuple[bytes, str]:
+    """Fetch attachment bytes strictly scoped by application_id."""
+    result = await session.execute(
+        select(ReportAttachment).where(
+            ReportAttachment.id == attachment_id,
+            ReportAttachment.application_id == application_id,
+        )
+    )
+    attachment = result.scalar_one_or_none()
+    if attachment is None:
+        raise AppError(
+            code="ATTACHMENT_NOT_FOUND",
+            message="Attachment not found for this application.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    data = await storage.read_bytes(attachment.storage_key)
+    return data, attachment.mime_type
+
+
+async def update_reports_status_for_incident(
+    session: AsyncSession,
+    incident_id: UUID,
+    application_id: UUID,
+    new_status: str,
+) -> None:
+    """Update status on all reports linked to an app-scoped incident."""
+    reports = (
+        (
+            await session.execute(
+                select(IssueReport).where(
+                    IssueReport.incident_id == incident_id,
+                    IssueReport.application_id == application_id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for report in reports:
+        report.status = new_status
+
+
+async def append_developer_note_to_incident(
+    session: AsyncSession,
+    incident_id: UUID,
+    application_id: UUID,
+    author_user_id: UUID,
+    message: str,
+    is_public: bool,
+) -> int:
+    """Append a developer update/note to linked reports in an incident."""
+    reports = (
+        (
+            await session.execute(
+                select(IssueReport).where(
+                    IssueReport.incident_id == incident_id,
+                    IssueReport.application_id == application_id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    target_reports = reports if is_public else reports[:1]
+    for report in target_reports:
+        session.add(
+            ReportFollowup(
+                report_id=report.id,
+                application_id=application_id,
+                author_user_id=author_user_id,
+                author_role="developer",
+                message=message.strip(),
+                is_public=is_public,
+            )
+        )
+    return len(target_reports)
+
+
+async def fetch_report_by_id_for_app(
+    session: AsyncSession,
+    report_id: UUID,
+    application_id: UUID,
+) -> ReportForDashboardDTO | None:
+    """Load a single report scoped by application_id."""
+    result = await session.execute(
+        select(IssueReport).where(
+            IssueReport.id == report_id,
+            IssueReport.application_id == application_id,
+        )
+    )
+    report = result.scalar_one_or_none()
+    if report is None:
+        return None
+    return _to_dashboard_dto(report, [], [])
+
+
+async def move_report_to_incident(
+    session: AsyncSession,
+    report_id: UUID,
+    application_id: UUID,
+    new_incident_id: UUID,
+    new_review_status: str,
+) -> None:
+    """Reassign a report to a different incident within the same application."""
+    result = await session.execute(
+        select(IssueReport).where(
+            IssueReport.id == report_id,
+            IssueReport.application_id == application_id,
+        )
+    )
+    report = result.scalar_one_or_none()
+    if report is None:
+        raise AppError(
+            code="REPORT_NOT_FOUND",
+            message="Report not found for this application.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    report.incident_id = new_incident_id
+    report.duplicate_review_status = new_review_status
+
+
+async def fetch_incident_embeddings_and_reporters(
+    session: AsyncSession,
+    incident_id: UUID,
+    application_id: UUID,
+) -> tuple[list[list[float]], int]:
+    """Return embeddings and distinct reporter count for recalculating an incident."""
+    reports = (
+        (
+            await session.execute(
+                select(IssueReport).where(
+                    IssueReport.incident_id == incident_id,
+                    IssueReport.application_id == application_id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    embeddings = [[float(v) for v in r.embedding] for r in reports if r.embedding is not None]
+    distinct_reporters = len({r.reporter_user_id for r in reports})
+    return embeddings, distinct_reporters
