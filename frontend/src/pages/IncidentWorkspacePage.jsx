@@ -107,16 +107,17 @@ export default function IncidentWorkspacePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
-          <Link
-            to={`/apps/${appId}/dashboard`}
-            className="text-xs font-medium text-brand-600 hover:underline"
-          >
-            ← Back to {app?.name || 'App'} Dashboard
-          </Link>
+    <div className="space-y-5">
+      <header className="ui-card p-4 sm:p-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1.5 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/apps/${appId}/dashboard`}
+              className="text-xs font-semibold text-brand-600 hover:underline"
+            >
+              ← {app?.name || 'App'} Dashboard
+            </Link>
+            <span className="text-slate-300">·</span>
             <SeverityBadge severity={incident.severity} />
             <StatusBadge status={incident.status} />
             <span className="text-xs text-slate-500 capitalize">
@@ -126,18 +127,20 @@ export default function IncidentWorkspacePage() {
               {incident.report_count} report(s) · ~{incident.estimated_affected_users} affected
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">{incident.title}</h1>
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 break-words">
+            {incident.title}
+          </h1>
           <p className="text-sm text-slate-600 max-w-3xl">{incident.summary}</p>
         </div>
 
         <button
           type="button"
           onClick={() => loadWorkspace({ silent: true })}
-          className="min-h-[44px] px-4 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="ui-btn-secondary text-xs px-4 shrink-0"
         >
           Refresh Workspace
         </button>
-      </div>
+      </header>
 
       {anyAnalysing && (
         <div
