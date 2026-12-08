@@ -33,5 +33,10 @@ class InMemoryRateLimiter:
                 )
             bucket.append(now)
 
+    def clear(self) -> None:
+        """Reset all tracked rate-limit buckets (useful in tests)."""
+        with self._lock:
+            self._buckets.clear()
+
 
 rate_limiter = InMemoryRateLimiter()
