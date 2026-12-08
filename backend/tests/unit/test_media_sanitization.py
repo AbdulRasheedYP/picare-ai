@@ -59,7 +59,7 @@ def test_spoofed_png_and_empty_file_rejected() -> None:
     for bad_payload in [b"", b"MZ\x90\x00not_a_real_png", b"\x89PNG\r\n\x1a\ncorrupted"]:
         with pytest.raises(AppError) as exc_info:
             validate_and_sanitize_image(bad_payload, MAX_TEST_BYTES)
-        assert exc_info.value.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert exc_info.value.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
         assert exc_info.value.code == "INVALID_ATTACHMENT"
 
 
@@ -68,7 +68,7 @@ def test_oversized_image_rejected() -> None:
     raw = _make_image_bytes("PNG")
     with pytest.raises(AppError) as exc_info:
         validate_and_sanitize_image(raw, max_bytes=10)
-    assert exc_info.value.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert exc_info.value.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     assert exc_info.value.code == "ATTACHMENT_TOO_LARGE"
 
 

@@ -42,21 +42,21 @@ def validate_and_sanitize_image(raw_bytes: bytes, max_bytes: int) -> SanitizedIm
         raise AppError(
             code="INVALID_ATTACHMENT",
             message="Uploaded image file is empty.",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
 
     if len(raw_bytes) > max_bytes:
         raise AppError(
             code="ATTACHMENT_TOO_LARGE",
             message=f"Attachment exceeds maximum allowed size of {max_bytes} bytes.",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
 
     if not _matches_magic_bytes(raw_bytes):
         raise AppError(
             code="INVALID_ATTACHMENT",
             message="Unsupported file signature. Only PNG, JPEG, and WebP images are allowed.",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
 
     try:
@@ -69,7 +69,7 @@ def validate_and_sanitize_image(raw_bytes: bytes, max_bytes: int) -> SanitizedIm
                 raise AppError(
                     code="INVALID_ATTACHMENT",
                     message="Only PNG, JPEG, and WebP image formats are permitted.",
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 )
             mime_type, ext = ALLOWED_FORMATS[img_format]
             transposed = ImageOps.exif_transpose(img)
@@ -85,7 +85,7 @@ def validate_and_sanitize_image(raw_bytes: bytes, max_bytes: int) -> SanitizedIm
         raise AppError(
             code="INVALID_ATTACHMENT",
             message="Uploaded file could not be decoded as a valid image.",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         ) from exc
 
     return SanitizedImage(
