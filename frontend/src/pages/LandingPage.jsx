@@ -396,7 +396,7 @@ export default function LandingPage() {
               </div>
 
               <div
-                className="grid grid-cols-4 gap-1.5"
+                className="grid grid-cols-2 xl:grid-cols-4 gap-1.5"
                 role="tablist"
                 aria-label="Pipeline preview"
               >

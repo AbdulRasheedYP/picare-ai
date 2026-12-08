@@ -2,168 +2,332 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+function NavIcon({ name }) {
+  const cls = 'h-4 w-4 shrink-0';
+  switch (name) {
+    case 'home':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"
+          />
+        </svg>
+      );
+    case 'directory':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h4l3-7 4 14 3-7h4" />
+        </svg>
+      );
+    case 'reports':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+          />
+        </svg>
+      );
+    case 'onboarding':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+      );
+    case 'dashboard':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M4 5a1 1 0 011-1h4a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zm10-3a1 1 0 011-1h4a1 1 0 011 1v6a1 1 0 01-1 1h-4a1 1 0 01-1-1v-6z"
+          />
+        </svg>
+      );
+    case 'settings':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+          />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      );
+    default:
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 3l7 4v5c0 4.5-3 8.2-7 9-4-.8-7-4.5-7-9V7l7-4z"
+          />
+        </svg>
+      );
+  }
+}
+
+function BrandMark({ onClick }) {
+  return (
+    <Link
+      to="/"
+      onClick={onClick}
+      className="flex items-center gap-2.5 font-bold text-lg tracking-tight text-slate-900"
+    >
+      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-sm">
+        <svg
+          className="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          aria-hidden="true"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 3l7 4v5c0 4.5-3 8.2-7 9-4-.8-7-4.5-7-9V7l7-4z"
+          />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9.5 12.5l1.8 1.8 3.7-4" />
+        </svg>
+      </span>
+      <div className="leading-tight min-w-0">
+        <span className="block truncate">PiCare AI</span>
+        <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          Issue Intelligence
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+function getPageLabel(pathname) {
+  if (pathname === '/') return 'Overview & Workspace Hub';
+  if (pathname.startsWith('/directory')) return 'Pi Ecosystem Reliability Directory';
+  if (pathname.startsWith('/report/')) return 'Live App Pulse & Issue Portal';
+  if (pathname.startsWith('/onboarding')) return 'Developer Setup & Workspaces';
+  if (pathname.startsWith('/my-reports') || pathname.startsWith('/track/')) {
+    return 'Pioneer Issue Tracking';
+  }
+  if (pathname.includes('/incidents/')) return 'AI Incident Workspace';
+  if (pathname.includes('/settings')) return 'Application Settings & Pi Plan';
+  if (pathname.includes('/dashboard')) return 'Developer Reliability Dashboard';
+  if (pathname.startsWith('/privacy')) return 'Privacy & Security Policy';
+  return 'PiCare AI';
+}
+
 export default function Layout({ children }) {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navItems = [
-    { to: '/directory', label: 'Directory' },
-    ...(user ? [{ to: '/my-reports', label: 'My Reports' }] : []),
-    { to: '/onboarding', label: 'Onboarding' },
-    { to: '/privacy', label: 'Privacy' },
+  const appMatch = pathname.match(/^\/apps\/([^/]+)/);
+  const activeAppId = appMatch?.[1] || null;
+
+  const primaryNav = [
+    { to: '/', label: user ? 'Workspace Hub' : 'Home', icon: 'home', exact: true },
+    { to: '/directory', label: 'Directory', icon: 'directory' },
+    ...(user ? [{ to: '/my-reports', label: 'My Reports', icon: 'reports' }] : []),
+    { to: '/onboarding', label: 'Onboarding', icon: 'onboarding' },
+    { to: '/privacy', label: 'Privacy', icon: 'privacy' },
   ];
 
-  const isActive = (to) => pathname === to || pathname.startsWith(`${to}/`);
+  const appNav = activeAppId
+    ? [
+        { to: `/apps/${activeAppId}/dashboard`, label: 'App Dashboard', icon: 'dashboard' },
+        { to: `/apps/${activeAppId}/settings`, label: 'App Settings', icon: 'settings' },
+      ]
+    : [];
+
+  const isActive = (item) => {
+    if (item.exact) {
+      return pathname === item.to;
+    }
+    return pathname === item.to || pathname.startsWith(`${item.to}/`);
+  };
+
+  const renderLink = (item, closeOnClick = false) => {
+    const active = isActive(item);
+    return (
+      <Link
+        key={item.to}
+        to={item.to}
+        onClick={closeOnClick ? () => setMobileOpen(false) : undefined}
+        className={`flex items-center gap-3 min-h-[42px] px-3 rounded-xl text-sm font-medium transition ${
+          active
+            ? 'bg-brand-50 text-brand-700 font-semibold border border-brand-100 shadow-sm'
+            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-transparent'
+        }`}
+      >
+        <NavIcon name={item.icon} />
+        <span className="truncate">{item.label}</span>
+      </Link>
+    );
+  };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 flex items-center justify-between gap-3">
-          <Link
-            to="/"
-            onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2.5 font-bold text-lg tracking-tight text-slate-900"
-          >
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-sm">
+    <div className="min-h-screen bg-slate-50 text-slate-900 overflow-x-hidden flex flex-col lg:flex-row">
+      <aside
+        aria-label="Primary Sidebar Navigation"
+        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 border-r border-slate-200/80 bg-white z-30"
+      >
+        <div className="h-16 px-5 border-b border-slate-100 flex items-center">
+          <BrandMark />
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5">
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Platform
+            </p>
+            {primaryNav.map((item) => renderLink(item, false))}
+          </div>
+
+          {appNav.length > 0 && (
+            <div className="space-y-1 pt-3 border-t border-slate-100">
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Active App
+              </p>
+              {appNav.map((item) => renderLink(item, false))}
+            </div>
+          )}
+        </nav>
+
+        <div className="p-3.5 border-t border-slate-100 bg-slate-50/70">
+          {user ? (
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5 px-1">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold uppercase text-white">
+                  {user.pi_username?.[0] || 'P'}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-mono font-semibold text-slate-800 truncate">
+                    @{user.pi_username}
+                  </p>
+                  <p className="text-[10px] text-emerald-700 font-medium">Pi Session Active</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={signOut}
+                className="w-full min-h-[38px] rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5">
+              <p className="text-[11px] font-semibold text-slate-800">Pi Network Verified</p>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                Sign in with Pi Browser to submit reports or manage dashboards.
+              </p>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+        <header className="lg:hidden sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+          <div className="px-4 min-h-14 py-2 flex items-center justify-between gap-3">
+            <BrandMark onClick={() => setMobileOpen(false)} />
+
+            <button
+              type="button"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border border-slate-200 bg-white text-slate-700"
+            >
               <svg
                 className="h-5 w-5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.2"
+                strokeWidth="2"
                 aria-hidden="true"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 3l7 4v5c0 4.5-3 8.2-7 9-4-.8-7-4.5-7-9V7l7-4z"
-                />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.5 12.5l1.8 1.8 3.7-4" />
+                {mobileOpen ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                )}
               </svg>
-            </span>
-            <div className="leading-tight">
-              <span>PiCare AI</span>
-              <span className="hidden sm:block text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                Issue Intelligence
-              </span>
-            </div>
-          </Link>
+            </button>
+          </div>
 
-          <nav className="hidden sm:flex items-center gap-1.5 text-sm font-medium">
-            {navItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`inline-flex items-center min-h-[44px] px-3.5 rounded-xl transition ${
-                  isActive(item.to)
-                    ? 'bg-brand-50 text-brand-700 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-
-            {user && (
-              <div className="flex items-center gap-2.5 pl-3 ml-1.5 border-l border-slate-200">
-                <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold uppercase text-white">
-                    {user.pi_username?.[0] || 'P'}
-                  </span>
-                  <span className="text-xs font-mono font-medium text-slate-700">
-                    @{user.pi_username}
-                  </span>
+          {mobileOpen && (
+            <div className="border-t border-slate-200 bg-white px-4 py-3 space-y-1.5">
+              {primaryNav.map((item) => renderLink(item, true))}
+              {appNav.map((item) => renderLink(item, true))}
+              {user && (
+                <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono text-slate-700">@{user.pi_username}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      signOut();
+                    }}
+                    className="min-h-[44px] px-4 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700"
+                  >
+                    Sign Out
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="inline-flex items-center min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-                >
-                  Sign Out
-                </button>
-              </div>
-            )}
-          </nav>
-
-          <button
-            type="button"
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="sm:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border border-slate-200 bg-white text-slate-700"
-          >
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              {mobileOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               )}
-            </svg>
-          </button>
+            </div>
+          )}
+        </header>
+
+        <div className="hidden lg:flex h-14 items-center justify-between px-6 lg:px-8 border-b border-slate-200/70 bg-white/80 backdrop-blur-md sticky top-0 z-20">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span>{getPageLabel(pathname)}</span>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/directory"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+            >
+              Live Directory
+            </Link>
+            <Link
+              to="/onboarding"
+              className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 transition"
+            >
+              + New App Portal
+            </Link>
+          </div>
         </div>
 
-        {mobileOpen && (
-          <div className="sm:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1.5">
-            {navItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium ${
-                  isActive(item.to)
-                    ? 'bg-brand-50 text-brand-700 font-semibold'
-                    : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {item.label}
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 min-w-0">
+          {children}
+        </main>
+
+        <footer className="border-t border-slate-200/80 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-700">PiCare AI</span>
+              <span>·</span>
+              <span>Customer Issue Intelligence &amp; AI Triage</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <Link to="/directory" className="hover:text-slate-800 hover:underline">
+                Directory
               </Link>
-            ))}
-            {user && (
-              <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                <span className="text-xs font-mono text-slate-700">@{user.pi_username}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    signOut();
-                  }}
-                  className="min-h-[44px] px-4 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700"
-                >
-                  Sign Out
-                </button>
-              </div>
-            )}
+              <Link to="/onboarding" className="hover:text-slate-800 hover:underline">
+                Developer Console
+              </Link>
+              <Link to="/privacy" className="hover:text-slate-800 hover:underline">
+                Privacy Policy
+              </Link>
+            </div>
           </div>
-        )}
-      </header>
-
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">{children}</main>
-
-      <footer className="border-t border-slate-200/80 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-700">PiCare AI</span>
-            <span>·</span>
-            <span>Customer Issue Intelligence &amp; AI Triage</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link to="/onboarding" className="hover:text-slate-800 hover:underline">
-              Developer Console
-            </Link>
-            <Link to="/privacy" className="hover:text-slate-800 hover:underline">
-              Privacy Policy
-            </Link>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      </div>
     </div>
   );
 }
