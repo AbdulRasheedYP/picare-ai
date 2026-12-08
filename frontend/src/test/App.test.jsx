@@ -1,13 +1,29 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
+import { AuthProvider } from '../context/AuthContext';
 
-describe('PiCare AI Frontend Skeleton', () => {
-  it('renders landing page headline and features', () => {
+describe('PiCare AI Frontend Routes', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders landing page headline, Pi sign-in CTA, and features', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { code: 'UNAUTHORIZED', message: 'Not signed in' } }),
+      }),
+    );
+
     render(
       <MemoryRouter initialEntries={['/']}>
-        <AppRoutes />
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
@@ -16,13 +32,25 @@ describe('PiCare AI Frontend Skeleton', () => {
         name: /turn user bug reports into structured developer intelligence/i,
       }),
     ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /sign in with pi/i })).toBeInTheDocument();
     expect(screen.getByText(/simple reporting portal/i)).toBeInTheDocument();
   });
 
-  it('renders privacy policy route', () => {
+  it('renders privacy policy route', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { code: 'UNAUTHORIZED', message: 'Not signed in' } }),
+      }),
+    );
+
     render(
       <MemoryRouter initialEntries={['/privacy']}>
-        <AppRoutes />
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
