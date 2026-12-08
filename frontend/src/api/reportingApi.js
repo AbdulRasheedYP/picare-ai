@@ -13,6 +13,17 @@ export function getPortalApp(reportingSlug) {
   return apiRequest(`/portal/${encodeURIComponent(reportingSlug)}`);
 }
 
+export function getPortalPulse(reportingSlug) {
+  return apiRequest(`/portal/${encodeURIComponent(reportingSlug)}/pulse`);
+}
+
+export function voteIncidentMeToo(reportingSlug, incidentId) {
+  return apiRequest(
+    `/portal/${encodeURIComponent(reportingSlug)}/incidents/${encodeURIComponent(incidentId)}/me-too`,
+    { method: 'POST' },
+  );
+}
+
 export function submitPortalReport(reportingSlug, formData) {
   return apiRequest(`/portal/${encodeURIComponent(reportingSlug)}/reports`, {
     method: 'POST',

@@ -11,11 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.contracts import AuditEventInput, record_audit_event
 from app.modules.incidents.contracts import (
+    EcosystemPulseItemDTO,
     IncidentCandidateDTO,
     IncidentTrackingSummaryDTO,
     LinkedIncidentResultDTO,
+    MeTooVoteResultDTO,
+    PublicPulseIncidentDTO,
 )
-from app.modules.incidents.models import Incident
+from app.modules.incidents.models import Incident, IncidentVote
 from app.modules.incidents.schemas import (
     DashboardAIInvestigationPublic,
     DashboardAttachmentPublic,
@@ -711,3 +714,160 @@ async def fetch_directory_incident_stats(
         elif inc.status in ("resolved", "verified", "closed"):
             bucket[1] += 1
     return {aid: (pair[0], pair[1]) for aid, pair in counts.items()}
+
+
+def _derive_app_health(app_incidents: list[Incident]) -> str:
+    open_incidents = [inc for inc in app_incidents if inc.status in OPEN_INCIDENT_STATUSES]
+    if any(inc.severity == "critical" for inc in open_incidents):
+        return "critical"
+    if open_incidents:
+        return "degraded"
+    return "operational"
+
+
+async def fetch_directory_health_and_pulse(
+    session: AsyncSession,
+    app_ids: list[UUID],
+    limit: int = 8,
+) -> tuple[dict[UUID, str], list[EcosystemPulseItemDTO]]:
+    """Compute per-app health status and latest ecosystem incidents across active apps."""
+    if not app_ids:
+        return {}, []
+    rows = list(
+        (
+            await session.execute(
+                select(Incident)
+                .where(Incident.application_id.in_(app_ids))
+                .order_by(Incident.updated_at.desc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    by_app: dict[UUID, list[Incident]] = {aid: [] for aid in app_ids}
+    for inc in rows:
+        by_app.setdefault(inc.application_id, []).append(inc)
+
+    health_map = {aid: _derive_app_health(items) for aid, items in by_app.items()}
+    pulse_items = [
+        EcosystemPulseItemDTO(
+            incident_id=inc.id,
+            application_id=inc.application_id,
+            title=inc.title,
+            category=inc.category,
+            severity=inc.severity,
+            status=inc.status,
+            estimated_affected_users=inc.estimated_affected_users,
+            updated_at=inc.updated_at,
+        )
+        for inc in rows[:limit]
+    ]
+    return health_map, pulse_items
+
+
+async def fetch_app_public_pulse(
+    session: AsyncSession,
+    application_id: UUID,
+    viewer_user_id: UUID | None = None,
+    limit: int = 10,
+) -> tuple[str, int, int, list[PublicPulseIncidentDTO]]:
+    """Load public reliability health and active/recent incidents for one app."""
+    rows = list(
+        (
+            await session.execute(
+                select(Incident)
+                .where(Incident.application_id == application_id)
+                .order_by(Incident.estimated_affected_users.desc(), Incident.updated_at.desc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    health_status = _derive_app_health(rows)
+    open_count = sum(1 for inc in rows if inc.status in OPEN_INCIDENT_STATUSES)
+    resolved_count = sum(1 for inc in rows if inc.status in ("resolved", "verified", "closed"))
+
+    open_first = sorted(
+        rows,
+        key=lambda inc: (
+            inc.status in OPEN_INCIDENT_STATUSES,
+            inc.estimated_affected_users,
+            inc.updated_at,
+        ),
+        reverse=True,
+    )[:limit]
+
+    voted_ids: set[UUID] = set()
+    if viewer_user_id is not None and open_first:
+        inc_ids = [inc.id for inc in open_first]
+        voted_rows = (
+            (
+                await session.execute(
+                    select(IncidentVote.incident_id).where(
+                        IncidentVote.application_id == application_id,
+                        IncidentVote.user_id == viewer_user_id,
+                        IncidentVote.incident_id.in_(inc_ids),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        voted_ids = set(voted_rows)
+
+    public_items = [
+        PublicPulseIncidentDTO(
+            id=inc.id,
+            application_id=inc.application_id,
+            title=inc.title,
+            category=inc.category,
+            severity=inc.severity,
+            status=inc.status,
+            report_count=inc.report_count,
+            estimated_affected_users=inc.estimated_affected_users,
+            updated_at=inc.updated_at,
+            viewer_has_voted=inc.id in voted_ids,
+        )
+        for inc in open_first
+    ]
+    return health_status, open_count, resolved_count, public_items
+
+
+async def record_incident_me_too_vote(
+    session: AsyncSession,
+    application_id: UUID,
+    incident_id: UUID,
+    user_id: UUID,
+) -> MeTooVoteResultDTO:
+    """Record a unique 'Me Too (+1)' Pioneer confirmation vote scoped strictly to app_id."""
+    incident = await _get_app_incident_or_404(session, incident_id, application_id)
+    existing_vote = (
+        await session.execute(
+            select(IncidentVote).where(
+                IncidentVote.application_id == application_id,
+                IncidentVote.incident_id == incident.id,
+                IncidentVote.user_id == user_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing_vote is not None:
+        return MeTooVoteResultDTO(
+            incident_id=incident.id,
+            estimated_affected_users=incident.estimated_affected_users,
+            already_voted=True,
+        )
+
+    vote = IncidentVote(
+        application_id=application_id,
+        incident_id=incident.id,
+        user_id=user_id,
+    )
+    session.add(vote)
+    incident.estimated_affected_users += 1
+    await session.commit()
+    await session.refresh(incident)
+    return MeTooVoteResultDTO(
+        incident_id=incident.id,
+        estimated_affected_users=incident.estimated_affected_users,
+        already_voted=False,
+    )

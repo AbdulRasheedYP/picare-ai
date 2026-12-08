@@ -21,11 +21,14 @@ from app.modules.identity.contracts import (
     IdentityUserDTO,
     get_app_settings,
     get_current_user,
+    get_optional_current_user,
 )
 from app.modules.reporting.schemas import (
+    AppPulseResponse,
     DirectoryResponse,
     FollowupCreateRequest,
     FollowupPublic,
+    MeTooVoteResponse,
     MyReportsResponse,
     PortalAppPublic,
     ReportCategory,
@@ -35,12 +38,14 @@ from app.modules.reporting.schemas import (
 from app.modules.reporting.service import (
     add_customer_followup,
     dispatch_report_submitted,
+    get_app_pulse_board,
     get_ecosystem_directory,
     get_portal_app_metadata,
     get_tracked_report,
     list_my_reports,
     read_tracked_attachment,
     submit_portal_report,
+    vote_portal_incident_me_too,
 )
 from app.shared.config import Settings
 from app.shared.database import get_db_session
@@ -97,6 +102,47 @@ async def get_portal_metadata_endpoint(
 ) -> PortalAppPublic:
     """Fetch public Reporting Portal app metadata for /report/:slug."""
     return await get_portal_app_metadata(session, reporting_slug)
+
+
+@router.get(
+    "/portal/{reporting_slug}/pulse",
+    response_model=AppPulseResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def get_portal_pulse_endpoint(
+    reporting_slug: str,
+    current_user: IdentityUserDTO | None = Depends(get_optional_current_user),
+    session: AsyncSession = Depends(get_db_session),
+) -> AppPulseResponse:
+    """Fetch public live health status and known issues for a Pi app."""
+    return await get_app_pulse_board(
+        session,
+        reporting_slug,
+        viewer_user_id=current_user.id if current_user is not None else None,
+    )
+
+
+@router.post(
+    "/portal/{reporting_slug}/incidents/{incident_id}/me-too",
+    response_model=MeTooVoteResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def vote_portal_incident_me_too_endpoint(
+    reporting_slug: str,
+    incident_id: UUID,
+    request: Request,
+    current_user: IdentityUserDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+) -> MeTooVoteResponse:
+    """Confirm 'I am affected too (+1)' on a public incident in this app's portal."""
+    rate_key = f"portal:metoo:{current_user.pi_uid}:{_get_client_ip(request)}"
+    rate_limiter.check(rate_key, max_requests=30, window_seconds=900)
+    return await vote_portal_incident_me_too(
+        session=session,
+        reporting_slug=reporting_slug,
+        incident_id=incident_id,
+        user_id=current_user.id,
+    )
 
 
 @router.post(

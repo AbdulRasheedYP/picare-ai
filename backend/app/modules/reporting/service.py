@@ -13,6 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.identity.contracts import lookup_users_by_ids
 from app.modules.incidents.contracts import (
+    cast_incident_me_too_vote,
+    get_app_public_pulse,
+    get_directory_health_and_pulse,
     get_directory_incident_stats,
     get_incident_tracking_summary,
 )
@@ -26,18 +29,22 @@ from app.modules.reporting.contracts import (
 from app.modules.reporting.media import build_attachment_storage_key, validate_and_sanitize_image
 from app.modules.reporting.models import IssueReport, ReportAttachment, ReportFollowup
 from app.modules.reporting.schemas import (
+    AppPulseResponse,
     AttachmentLinkPublic,
     BugHunterEntry,
     DirectoryAppCard,
     DirectoryResponse,
+    EcosystemPulseEvent,
     EcosystemSummary,
     FollowupCreateRequest,
     FollowupPublic,
     IncidentTrackingSummary,
+    MeTooVoteResponse,
     MyReportsResponse,
     MyReportSummary,
     PaginationMeta,
     PortalAppPublic,
+    PublicPulseIncidentPublic,
     ReportSubmitResponse,
     TrackedReportDetail,
 )
@@ -830,23 +837,35 @@ async def fetch_incident_embeddings_and_reporters(
     return embeddings, distinct_reporters
 
 
+def _compute_hunter_tier(total_reports: int, resolved_reports: int) -> tuple[int, str]:
+    points = resolved_reports * 10 + total_reports * 2
+    if points >= 30:
+        return points, "Gold Guardian"
+    if points >= 10:
+        return points, "Silver Sentinel"
+    return points, "Bronze Scout"
+
+
 async def get_ecosystem_directory(session: AsyncSession) -> DirectoryResponse:
-    """Build public active app health cards and top bug-hunter Pioneer stats."""
+    """Build public active app health cards, live pulse feed, and top bug-hunter stats."""
     apps = await list_active_directory_apps(session, limit=50)
     if not apps:
         return DirectoryResponse(
             summary=EcosystemSummary(active_apps=0, total_reports=0, total_resolved_incidents=0),
             apps=[],
             top_bug_hunters=[],
+            live_pulse=[],
         )
 
     app_ids = [app.id for app in apps]
+    app_by_id = {app.id: app for app in apps}
     reports = (
         (await session.execute(select(IssueReport).where(IssueReport.application_id.in_(app_ids))))
         .scalars()
         .all()
     )
     inc_stats = await get_directory_incident_stats(session, app_ids)
+    health_map, pulse_dtos = await get_directory_health_and_pulse(session, app_ids, limit=6)
 
     reports_per_app: dict[UUID, int] = {}
     hunter_totals: dict[UUID, list[int]] = {}
@@ -872,6 +891,7 @@ async def get_ecosystem_directory(session: AsyncSession) -> DirectoryResponse:
                 reporting_slug=app.reporting_slug,
                 pi_app_url=app.pi_app_url,
                 plan=app.plan,
+                health_status=health_map.get(app.id, "operational"),
                 total_reports=reports_per_app.get(app.id, 0),
                 open_incidents=open_cnt,
                 resolved_incidents=resolved_cnt,
@@ -886,14 +906,36 @@ async def get_ecosystem_directory(session: AsyncSession) -> DirectoryResponse:
     for uid, pair in hunter_totals.items():
         if uid not in user_map:
             continue
+        points, rank_badge = _compute_hunter_tier(pair[0], pair[1])
         hunters.append(
             BugHunterEntry(
                 pi_username=user_map[uid].pi_username,
                 total_reports=pair[0],
                 resolved_reports=pair[1],
+                points=points,
+                rank_badge=rank_badge,
             )
         )
-    hunters.sort(key=lambda h: (h.resolved_reports, h.total_reports), reverse=True)
+    hunters.sort(key=lambda h: (h.points, h.resolved_reports, h.total_reports), reverse=True)
+
+    live_pulse: list[EcosystemPulseEvent] = []
+    for dto in pulse_dtos:
+        matched_app = app_by_id.get(dto.application_id)
+        if matched_app is None:
+            continue
+        live_pulse.append(
+            EcosystemPulseEvent(
+                incident_id=dto.incident_id,
+                application_name=matched_app.name,
+                reporting_slug=matched_app.reporting_slug,
+                title=dto.title,
+                category=dto.category,
+                severity=dto.severity,
+                status=dto.status,
+                estimated_affected_users=dto.estimated_affected_users,
+                updated_at=dto.updated_at,
+            )
+        )
 
     return DirectoryResponse(
         summary=EcosystemSummary(
@@ -903,4 +945,67 @@ async def get_ecosystem_directory(session: AsyncSession) -> DirectoryResponse:
         ),
         apps=app_cards,
         top_bug_hunters=hunters[:5],
+        live_pulse=live_pulse,
+    )
+
+
+async def get_app_pulse_board(
+    session: AsyncSession,
+    reporting_slug: str,
+    viewer_user_id: UUID | None = None,
+) -> AppPulseResponse:
+    """Return an active Pi app's live DownDetector status and public incident list."""
+    app_meta = await get_portal_app_metadata(session, reporting_slug)
+    health_status, open_cnt, resolved_cnt, pulse_items = await get_app_public_pulse(
+        session,
+        app_meta.application_id,
+        viewer_user_id=viewer_user_id,
+        limit=10,
+    )
+    total_inc = open_cnt + resolved_cnt
+    rate = round((resolved_cnt / total_inc) * 100) if total_inc > 0 else 100
+    return AppPulseResponse(
+        application_id=app_meta.application_id,
+        application_name=app_meta.name,
+        description=app_meta.description,
+        reporting_slug=app_meta.reporting_slug,
+        health_status=health_status,
+        open_incidents_count=open_cnt,
+        resolved_incidents_count=resolved_cnt,
+        resolution_rate_pct=rate,
+        incidents=[
+            PublicPulseIncidentPublic(
+                id=item.id,
+                title=item.title,
+                category=item.category,
+                severity=item.severity,
+                status=item.status,
+                report_count=item.report_count,
+                estimated_affected_users=item.estimated_affected_users,
+                updated_at=item.updated_at,
+                viewer_has_voted=item.viewer_has_voted,
+            )
+            for item in pulse_items
+        ],
+    )
+
+
+async def vote_portal_incident_me_too(
+    session: AsyncSession,
+    reporting_slug: str,
+    incident_id: UUID,
+    user_id: UUID,
+) -> MeTooVoteResponse:
+    """Verify portal app and idempotently record a Pioneer's 'Me Too (+1)' confirmation."""
+    app_meta = await get_portal_app_metadata(session, reporting_slug)
+    result = await cast_incident_me_too_vote(
+        session=session,
+        application_id=app_meta.application_id,
+        incident_id=incident_id,
+        user_id=user_id,
+    )
+    return MeTooVoteResponse(
+        incident_id=result.incident_id,
+        estimated_affected_users=result.estimated_affected_users,
+        already_voted=result.already_voted,
     )

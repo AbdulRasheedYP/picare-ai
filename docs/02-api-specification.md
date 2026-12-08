@@ -202,6 +202,19 @@ Fetch minimal public metadata required to render an application's Reporting Port
 ```
 - **Errors:** `404 APP_NOT_FOUND`, `403 PORTAL_DISABLED`
 
+### `GET /api/v1/portal/directory`
+Public Ecosystem Health Directory returning active Pi applications (`health_status`, resolution rates), recent `live_pulse` reliability events, and `top_bug_hunters` with Hunter tier badges (`Bronze Scout`, `Silver Sentinel`, `Gold Guardian`).
+- **Auth:** Public
+
+### `GET /api/v1/portal/{reporting_slug}/pulse`
+Fetch live DownDetector health status (`operational | degraded | critical`) and public-safe known incidents (`viewer_has_voted` populated when signed in) for `/report/:slug`.
+- **Auth:** Public / Optional Pi Session
+
+### `POST /api/v1/portal/{reporting_slug}/incidents/{incident_id}/me-too`
+Idempotently confirm `"I am affected too (+1)"` on an incident scoped strictly to `{reporting_slug}`'s `application_id`, incrementing `estimated_affected_users`.
+- **Auth:** Authenticated Pioneer (Rate-limited)
+- **Errors:** `404 APP_NOT_FOUND`, `404 INCIDENT_NOT_FOUND` (including cross-tenant IDs)
+
 ### `POST /api/v1/portal/{reporting_slug}/reports`
 Submit a new customer issue report with up to 3 screenshots. Triggers asynchronous AI analysis.
 - **Auth:** Authenticated Pioneer (Rate-limited)

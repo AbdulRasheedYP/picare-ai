@@ -1,10 +1,62 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getPortalDirectory } from '../api/reportingApi';
 import { listOrgApplications, listOrganizations } from '../api/tenancyApi';
 import { ErrorBanner, LoadingState } from '../components/EmptyState';
 import PiSignInButton from '../components/PiSignInButton';
 import { useAuth } from '../context/AuthContext';
 import { AppCard } from '../features/onboarding/AppSetupCard';
+
+const PIPELINE_SHOWCASE = [
+  {
+    id: 'report',
+    label: '1. Report',
+    badge: 'Pi Browser Portal · 12s',
+    title: 'Pioneer submits checkout freeze screenshot',
+    lines: [
+      'App: PiMart Checkout · Category: payment',
+      'Ref: PIC-2026-000142 · User: @pioneer_maya',
+      'Image: EXIF GPS metadata stripped & UUID stored',
+    ],
+    footer: '42 Pioneers clicked "Me Too (+1)" before submitting duplicates',
+  },
+  {
+    id: 'redact',
+    label: '2. Redact',
+    badge: 'Zero-Trust Privacy Shield',
+    title: 'Secrets & wallet passphrases scrubbed pre-AI',
+    lines: [
+      'Auth Bearer / JWT  ->  [REDACTED_TOKEN]',
+      '24-word mnemonic    ->  [REDACTED_PASSPHRASE]',
+      'PII Email / Phone   ->  [REDACTED_CONTACT]',
+    ],
+    footer: '100% redacted locally before Gemini ever sees payload',
+  },
+  {
+    id: 'cluster',
+    label: '3. AI Triage',
+    badge: 'pgvector 768d + Gemini Multimodal',
+    title: 'Auto-clustered (0.91 similarity) with root-cause plan',
+    lines: [
+      'Confirmed Fact: Step 3 approval fires before callback binds',
+      'AI Hypothesis: Timeout handler missing on reconnect flow',
+      'Severity Elevated: CRITICAL (payment category guard)',
+    ],
+    footer: 'Separates Confirmed Facts from Unverified AI Hypotheses',
+  },
+  {
+    id: 'fix',
+    label: '4. Ship & Earn',
+    badge: 'Verified Fix + Hunter Rank',
+    title: 'Developer ships patch · Pioneers verify resolution',
+    lines: [
+      'Status: Resolved -> Verified by @pioneer_maya',
+      'Hunter Score: +12 pts · Badge: Silver Sentinel',
+      'Live App Pulse: PiMart Checkout -> Operational',
+    ],
+    footer: 'Real ecosystem trust loop driving Pioneer engagement',
+  },
+];
 
 const WORKFLOW_STEPS = [
   {
@@ -15,7 +67,7 @@ const WORKFLOW_STEPS = [
   {
     step: '02',
     title: 'Collect Structured Reports',
-    desc: 'Pioneers submit clear bug descriptions and sanitized screenshots right inside Pi Browser.',
+    desc: 'Pioneers check live app status, click "Me Too (+1)", or submit screenshots inside Pi Browser.',
   },
   {
     step: '03',
@@ -23,6 +75,24 @@ const WORKFLOW_STEPS = [
     desc: 'Gemini redacts secrets, groups duplicate complaints via pgvector, and drafts verification plans.',
   },
 ];
+
+const HEALTH_STYLE = {
+  operational: {
+    label: 'Operational',
+    classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    dot: 'bg-emerald-500',
+  },
+  degraded: {
+    label: 'Investigating',
+    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    dot: 'bg-amber-500',
+  },
+  critical: {
+    label: 'Critical Alert',
+    classes: 'bg-red-50 text-red-700 border-red-200',
+    dot: 'bg-red-500',
+  },
+};
 
 function AuthenticatedHomeHub({ user }) {
   const [orgs, setOrgs] = useState([]);
@@ -181,6 +251,27 @@ function AuthenticatedHomeHub({ user }) {
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
+  const [activeStage, setActiveStage] = useState(PIPELINE_SHOWCASE[0].id);
+  const [directoryPreview, setDirectoryPreview] = useState(null);
+
+  useEffect(() => {
+    if (user || loading) {
+      return;
+    }
+    let mounted = true;
+    getPortalDirectory()
+      .then((data) => {
+        if (mounted) {
+          setDirectoryPreview(data);
+        }
+      })
+      .catch(() => {
+        // Optional live stats preview degrades quietly when offline/mocked
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [user, loading]);
 
   if (loading) {
     return <LoadingState message="Checking Pi session..." />;
@@ -190,38 +281,168 @@ export default function LandingPage() {
     return <AuthenticatedHomeHub user={user} />;
   }
 
+  const currentStage =
+    PIPELINE_SHOWCASE.find((item) => item.id === activeStage) || PIPELINE_SHOWCASE[0];
+  const liveApps = directoryPreview?.apps?.slice(0, 3) || [];
+  const liveSummary = directoryPreview?.summary;
+
   return (
     <div className="space-y-10">
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-10 lg:p-12 shadow-elevated">
-        <div className="max-w-3xl space-y-5">
-          <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 border border-brand-100 px-3.5 py-1 text-xs font-semibold text-brand-700">
-            <span className="h-2 w-2 rounded-full bg-brand-600" />
-            Pi Ecosystem Issue Intelligence
-          </span>
+      <section className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-brand-50/60 p-6 sm:p-10 shadow-elevated">
+        <div className="grid gap-8 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 border border-brand-100 px-3.5 py-1 text-xs font-semibold text-brand-700">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Pi Next Ecosystem Trust &amp; AI Triage Layer
+            </span>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
-            Turn user bug reports into structured developer intelligence.
-          </h1>
+            <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight text-slate-900 leading-[1.15]">
+              Turn user bug reports into structured developer intelligence.
+            </h1>
 
-          <p className="text-slate-600 max-w-2xl text-sm sm:text-base leading-relaxed">
-            PiCare AI gives every Pi application a zero-friction Reporting Portal, automatic
-            semantic duplicate grouping, and verified AI root-cause triage—while keeping Pioneers
-            updated end to end.
-          </p>
+            <p className="text-slate-600 max-w-2xl text-sm sm:text-base leading-relaxed">
+              Pioneers check live Pi app health, confirm active bugs with one tap, and climb Bug
+              Hunter ranks—while developers get redacted, deduplicated AI root-cause triage powered
+              by Pi Auth &amp; Pi Payments.
+            </p>
 
-          <div className="pt-2 space-y-3">
-            <PiSignInButton />
-            <div>
-              <Link
-                to="/directory"
-                className="inline-flex items-center text-xs font-semibold text-brand-600 hover:underline"
-              >
-                Browse Public Pi App Reliability Directory →
+            <div className="pt-1 flex flex-wrap items-start gap-3">
+              <PiSignInButton />
+              <Link to="/directory" className="ui-btn-secondary text-sm">
+                Live Pi App Status &amp; Directory →
               </Link>
+            </div>
+
+            {liveSummary && (
+              <div className="grid grid-cols-3 gap-3 pt-2 max-w-lg">
+                <div className="rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">Live Apps</p>
+                  <p className="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums">
+                    {liveSummary.active_apps}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">Analyzed</p>
+                  <p className="text-lg sm:text-xl font-extrabold text-brand-700 tabular-nums">
+                    {liveSummary.total_reports}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">Fixed</p>
+                  <p className="text-lg sm:text-xl font-extrabold text-emerald-700 tabular-nums">
+                    {liveSummary.total_resolved_incidents}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl bg-slate-950 text-slate-100 p-5 space-y-4 shadow-xl border border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-brand-300">
+                  Interactive AI Pipeline
+                </span>
+                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                  {currentStage.badge}
+                </span>
+              </div>
+
+              <div
+                className="grid grid-cols-4 gap-1.5"
+                role="tablist"
+                aria-label="Pipeline preview"
+              >
+                {PIPELINE_SHOWCASE.map((item) => {
+                  const selected = item.id === currentStage.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveStage(item.id)}
+                      className={`min-h-[36px] rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                        selected
+                          ? 'bg-brand-600 text-white shadow-sm'
+                          : 'bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-4 space-y-2.5">
+                <p className="text-xs font-bold text-white">{currentStage.title}</p>
+                <div className="space-y-1.5 font-mono text-[11px] text-slate-300">
+                  {currentStage.lines.map((line) => (
+                    <p key={line} className="leading-relaxed">
+                      <span className="text-brand-400 mr-1.5">›</span>
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-400 border-t border-slate-800 pt-2.5">
+                {currentStage.footer}
+              </p>
             </div>
           </div>
         </div>
       </section>
+
+      {liveApps.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Live Pi App Pulse</h2>
+              <p className="text-xs text-slate-500">
+                Real-time community status before you spend Pi or connect your wallet
+              </p>
+            </div>
+            <Link to="/directory" className="text-xs font-semibold text-brand-600 hover:underline">
+              View Full Directory &amp; Leaderboard →
+            </Link>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            {liveApps.map((app) => {
+              const health = HEALTH_STYLE[app.health_status] || HEALTH_STYLE.operational;
+              return (
+                <Link
+                  key={app.id}
+                  to={`/report/${app.reporting_slug}`}
+                  className="ui-card p-5 space-y-3 hover:shadow-elevated transition flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-bold text-slate-900">{app.name}</h3>
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${health.classes}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
+                        {health.label}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 line-clamp-2">
+                      {app.description || 'Active Pi Ecosystem Portal'}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+                    <span className="font-semibold text-emerald-700">
+                      {app.resolution_rate_pct}% resolved
+                    </span>
+                    <span className="font-semibold text-brand-600">Check Pulse &amp; Report →</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-4">
         <div>

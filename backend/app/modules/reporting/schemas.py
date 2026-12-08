@@ -132,6 +132,7 @@ class DirectoryAppCard(BaseModel):
     reporting_slug: str
     pi_app_url: str | None
     plan: str
+    health_status: str = "operational"
     total_reports: int
     open_incidents: int
     resolved_incidents: int
@@ -144,6 +145,22 @@ class BugHunterEntry(BaseModel):
     pi_username: str
     total_reports: int
     resolved_reports: int
+    points: int = 0
+    rank_badge: str = "Bronze Scout"
+
+
+class EcosystemPulseEvent(BaseModel):
+    """Recent ecosystem-wide public reliability update shown on /directory."""
+
+    incident_id: UUID
+    application_name: str
+    reporting_slug: str
+    title: str
+    category: str
+    severity: str
+    status: str
+    estimated_affected_users: int
+    updated_at: datetime
 
 
 class EcosystemSummary(BaseModel):
@@ -160,3 +177,40 @@ class DirectoryResponse(BaseModel):
     summary: EcosystemSummary
     apps: list[DirectoryAppCard]
     top_bug_hunters: list[BugHunterEntry]
+    live_pulse: list[EcosystemPulseEvent] = Field(default_factory=list)
+
+
+class PublicPulseIncidentPublic(BaseModel):
+    """Public-safe incident card displayed on an app's DownDetector / Pulse board."""
+
+    id: UUID
+    title: str
+    category: str
+    severity: str
+    status: str
+    report_count: int
+    estimated_affected_users: int
+    updated_at: datetime
+    viewer_has_voted: bool = False
+
+
+class AppPulseResponse(BaseModel):
+    """Live reliability & known-issues payload for GET /api/v1/portal/{slug}/pulse."""
+
+    application_id: UUID
+    application_name: str
+    description: str
+    reporting_slug: str
+    health_status: str
+    open_incidents_count: int
+    resolved_incidents_count: int
+    resolution_rate_pct: int
+    incidents: list[PublicPulseIncidentPublic]
+
+
+class MeTooVoteResponse(BaseModel):
+    """Result of confirming 'I have this bug too (+1)' on a public incident."""
+
+    incident_id: UUID
+    estimated_affected_users: int
+    already_voted: bool

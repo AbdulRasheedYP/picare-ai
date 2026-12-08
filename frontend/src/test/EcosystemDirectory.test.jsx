@@ -48,6 +48,7 @@ describe('Pi Ecosystem Reliability Directory', () => {
                   reporting_slug: 'pimart-checkout',
                   pi_app_url: 'https://pimart.pinet.com',
                   plan: 'pro',
+                  health_status: 'degraded',
                   total_reports: 4,
                   open_incidents: 1,
                   resolved_incidents: 3,
@@ -55,7 +56,26 @@ describe('Pi Ecosystem Reliability Directory', () => {
                 },
               ],
               top_bug_hunters: [
-                { pi_username: 'bug_hunter_99', total_reports: 4, resolved_reports: 3 },
+                {
+                  pi_username: 'bug_hunter_99',
+                  total_reports: 4,
+                  resolved_reports: 3,
+                  points: 38,
+                  rank_badge: 'Gold Guardian',
+                },
+              ],
+              live_pulse: [
+                {
+                  incident_id: 'inc_live_1',
+                  application_name: 'PiMart Checkout',
+                  reporting_slug: 'pimart-checkout',
+                  title: 'Payment approval hang fixed',
+                  category: 'payment',
+                  severity: 'high',
+                  status: 'resolved',
+                  estimated_affected_users: 7,
+                  updated_at: '2026-12-08T10:00:00Z',
+                },
               ],
             }),
           };
@@ -85,9 +105,11 @@ describe('Pi Ecosystem Reliability Directory', () => {
     expect(
       await screen.findByRole('heading', { name: /pi app reliability directory/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText('PiMart Checkout')).toBeInTheDocument();
+    expect(screen.getAllByText('PiMart Checkout').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('75%')).toBeInTheDocument();
     expect(screen.getByText('@bug_hunter_99')).toBeInTheDocument();
+    expect(screen.getByText('Gold Guardian')).toBeInTheDocument();
+    expect(screen.getByText('Payment approval hang fixed')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /boost \(1 π\)/i }));
 

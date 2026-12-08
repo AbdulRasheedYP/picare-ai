@@ -19,6 +19,7 @@ export default function AppSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [savedMsg, setSavedMsg] = useState('');
+  const [copiedEmbed, setCopiedEmbed] = useState(false);
 
   const userId = user?.id;
 
@@ -195,6 +196,35 @@ export default function AppSettingsPage() {
         organizationName={orgMembership?.name}
         currentPlan={orgMembership?.plan || 'free'}
       />
+
+      <section className="ui-card p-6 space-y-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">
+            Embed Support &amp; Live Status Link in Your Pi App
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Drop this zero-SDK link in your Pi App footer or Help menu so Pioneers can check live
+            status and submit screenshots.
+          </p>
+        </div>
+        <div className="rounded-xl bg-slate-950 text-slate-100 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <code className="text-xs font-mono text-brand-300 break-all flex-1 min-w-0">
+            {`<a href="${app.reporting_url}" target="_blank" rel="noopener noreferrer">Report Bug & Check Live Status on PiCare AI</a>`}
+          </code>
+          <button
+            type="button"
+            onClick={async () => {
+              const snippet = `<a href="${app.reporting_url}" target="_blank" rel="noopener noreferrer">Report Bug & Check Live Status on PiCare AI</a>`;
+              await navigator.clipboard?.writeText(snippet);
+              setCopiedEmbed(true);
+              setTimeout(() => setCopiedEmbed(false), 2000);
+            }}
+            className="min-h-[44px] shrink-0 px-3.5 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700"
+          >
+            {copiedEmbed ? 'Copied Snippet!' : 'Copy HTML Snippet'}
+          </button>
+        </div>
+      </section>
 
       <TeamMembersPanel organizationId={app.organization_id} callerRole={callerRole} />
     </div>

@@ -1,6 +1,7 @@
 """incidents.contracts: Public DTOs and cross-module helpers exposed by incidents."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,6 +39,45 @@ class LinkedIncidentResultDTO:
     incident_id: UUID
     report_count: int
     estimated_affected_users: int
+
+
+@dataclass(frozen=True, slots=True)
+class PublicPulseIncidentDTO:
+    """Safe public summary of an incident shown on the app's DownDetector / Pulse view."""
+
+    id: UUID
+    application_id: UUID
+    title: str
+    category: str
+    severity: str
+    status: str
+    report_count: int
+    estimated_affected_users: int
+    updated_at: datetime
+    viewer_has_voted: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class EcosystemPulseItemDTO:
+    """Recent ecosystem-wide public reliability event across active applications."""
+
+    incident_id: UUID
+    application_id: UUID
+    title: str
+    category: str
+    severity: str
+    status: str
+    estimated_affected_users: int
+    updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class MeTooVoteResultDTO:
+    """Outcome of a Pioneer 'I am affected too (+1)' vote on a public incident."""
+
+    incident_id: UUID
+    estimated_affected_users: int
+    already_voted: bool
 
 
 async def get_incident_tracking_summary(
@@ -117,3 +157,40 @@ async def get_directory_incident_stats(
     from app.modules.incidents.service import fetch_directory_incident_stats
 
     return await fetch_directory_incident_stats(session, app_ids)
+
+
+async def get_directory_health_and_pulse(
+    session: AsyncSession,
+    app_ids: list[UUID],
+    limit: int = 8,
+) -> tuple[dict[UUID, str], list[EcosystemPulseItemDTO]]:
+    """Return per-app health status map and latest public incidents across active apps."""
+    from app.modules.incidents.service import fetch_directory_health_and_pulse
+
+    return await fetch_directory_health_and_pulse(session, app_ids, limit=limit)
+
+
+async def get_app_public_pulse(
+    session: AsyncSession,
+    application_id: UUID,
+    viewer_user_id: UUID | None = None,
+    limit: int = 10,
+) -> tuple[str, int, int, list[PublicPulseIncidentDTO]]:
+    """Return (health_status, open_count, resolved_count, public_incidents) for an app."""
+    from app.modules.incidents.service import fetch_app_public_pulse
+
+    return await fetch_app_public_pulse(
+        session, application_id, viewer_user_id=viewer_user_id, limit=limit
+    )
+
+
+async def cast_incident_me_too_vote(
+    session: AsyncSession,
+    application_id: UUID,
+    incident_id: UUID,
+    user_id: UUID,
+) -> MeTooVoteResultDTO:
+    """Idempotently record a Pioneer's 'I am affected too (+1)' vote for an app's incident."""
+    from app.modules.incidents.service import record_incident_me_too_vote
+
+    return await record_incident_me_too_vote(session, application_id, incident_id, user_id)

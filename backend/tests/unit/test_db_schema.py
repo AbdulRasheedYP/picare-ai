@@ -14,6 +14,7 @@ EXPECTED_TABLES = {
     "organization_members",
     "applications",
     "incidents",
+    "incident_votes",
     "issue_reports",
     "report_attachments",
     "report_followups",
@@ -24,6 +25,7 @@ EXPECTED_TABLES = {
 
 ISOLATED_TABLES = {
     "incidents",
+    "incident_votes",
     "issue_reports",
     "report_attachments",
     "report_followups",
@@ -33,7 +35,7 @@ ISOLATED_TABLES = {
 
 
 def test_all_expected_tables_registered() -> None:
-    """All 11 schema tables must be registered onto Base.metadata."""
+    """All 12 schema tables must be registered onto Base.metadata."""
     assert set(Base.metadata.tables.keys()) == EXPECTED_TABLES
 
 
@@ -61,4 +63,4 @@ def test_alembic_initial_migration_loads() -> None:
     cfg.set_main_option("script_location", str(backend_root / "alembic"))
     script = ScriptDirectory.from_config(cfg)
     head = script.get_current_head()
-    assert head == "0002_pi_payments_and_pro_plans"
+    assert head == "0003_incident_votes_and_pulse"

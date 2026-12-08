@@ -7,6 +7,30 @@ import { ensurePiSdkInitialized, isPiBrowserRuntime, useAuth } from '../context/
 
 const BOOST_AMOUNT_PI = 1;
 
+const HEALTH_PILL = {
+  operational: {
+    label: 'Operational',
+    classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    dot: 'bg-emerald-500',
+  },
+  degraded: {
+    label: 'Investigating',
+    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    dot: 'bg-amber-500',
+  },
+  critical: {
+    label: 'Critical Alert',
+    classes: 'bg-red-50 text-red-700 border-red-200',
+    dot: 'bg-red-500 animate-pulse',
+  },
+};
+
+const HUNTER_TIER_STYLE = {
+  'Gold Guardian': 'bg-amber-100 text-amber-800 border-amber-200',
+  'Silver Sentinel': 'bg-slate-200 text-slate-800 border-slate-300',
+  'Bronze Scout': 'bg-orange-50 text-orange-800 border-orange-200',
+};
+
 export default function EcosystemDirectoryPage() {
   const { user, devMockEnabled } = useAuth();
   const [directory, setDirectory] = useState(null);
@@ -141,6 +165,7 @@ export default function EcosystemDirectoryPage() {
     total_resolved_incidents: 0,
   };
   const hunters = directory?.top_bug_hunters || [];
+  const livePulse = directory?.live_pulse || [];
 
   return (
     <div className="space-y-8">
@@ -221,76 +246,141 @@ export default function EcosystemDirectoryPage() {
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              {apps.map((app) => (
-                <article
-                  key={app.id}
-                  className="ui-card p-5 space-y-4 flex flex-col justify-between"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h2 className="text-base font-bold text-slate-900">{app.name}</h2>
-                        <p className="text-xs font-mono text-slate-500">
-                          /report/{app.reporting_slug}
+              {apps.map((app) => {
+                const health = HEALTH_PILL[app.health_status] || HEALTH_PILL.operational;
+                return (
+                  <article
+                    key={app.id}
+                    className="ui-card min-w-0 p-5 space-y-4 flex flex-col justify-between transition hover:shadow-elevated"
+                  >
+                    <div className="space-y-3 min-w-0">
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h2 className="text-base font-bold text-slate-900 break-words">
+                              {app.name}
+                            </h2>
+                            {app.plan === 'pro' && (
+                              <span className="rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                                PRO
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-mono text-slate-500 truncate">
+                            /report/{app.reporting_slug}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${health.classes}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
+                          {health.label}
+                        </span>
+                      </div>
+
+                      <p className="text-sm text-slate-600 line-clamp-2 min-h-[2.5rem]">
+                        {app.description || 'Active Pi Application Reporting Portal'}
+                      </p>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-500 font-medium">Resolution Rate</span>
+                          <span className="font-bold text-slate-800">
+                            {app.resolution_rate_pct}%
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-emerald-500 transition-all"
+                            style={{ width: `${app.resolution_rate_pct}%` }}
+                          />
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          {app.resolved_incidents} of {app.resolved_incidents + app.open_incidents}{' '}
+                          incident(s) resolved · {app.total_reports} report(s)
                         </p>
                       </div>
-                      {app.plan === 'pro' && (
-                        <span className="rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
-                          PRO
-                        </span>
-                      )}
                     </div>
 
-                    <p className="text-sm text-slate-600 line-clamp-2 min-h-[2.5rem]">
-                      {app.description || 'Active Pi Application Reporting Portal'}
-                    </p>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-500 font-medium">Resolution Rate</span>
-                        <span className="font-bold text-slate-800">{app.resolution_rate_pct}%</span>
-                      </div>
-                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-emerald-500 transition-all"
-                          style={{ width: `${app.resolution_rate_pct}%` }}
-                        />
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        {app.resolved_incidents} of {app.resolved_incidents + app.open_incidents}{' '}
-                        incident(s) resolved · {app.total_reports} report(s)
-                      </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Link
+                        to={`/report/${app.reporting_slug}`}
+                        className="ui-btn-primary text-xs px-3.5 flex-1 text-center"
+                      >
+                        Live Pulse &amp; Report
+                      </Link>
+                      <button
+                        type="button"
+                        disabled={boostingId === app.id}
+                        onClick={() => handleBoostApp(app)}
+                        className="ui-btn-secondary text-xs px-3"
+                      >
+                        {boostingId === app.id ? 'Boosting...' : `Boost (${BOOST_AMOUNT_PI} π)`}
+                      </button>
                     </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Link
-                      to={`/report/${app.reporting_slug}`}
-                      className="ui-btn-primary text-xs px-3.5 flex-1"
-                    >
-                      Report Bug
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={boostingId === app.id}
-                      onClick={() => handleBoostApp(app)}
-                      className="ui-btn-secondary text-xs px-3"
-                    >
-                      {boostingId === app.id ? 'Boosting...' : `Boost (${BOOST_AMOUNT_PI} π)`}
-                    </button>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
 
         <aside className="lg:col-span-4 space-y-4">
+          {livePulse.length > 0 && (
+            <div className="ui-card p-5 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Live Ecosystem Pulse</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Real-time alerts &amp; verified fixes across Pi apps
+                  </p>
+                </div>
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              </div>
+
+              <ul className="space-y-2.5">
+                {livePulse.slice(0, 4).map((evt) => {
+                  const isFixed = ['resolved', 'verified', 'closed'].includes(evt.status);
+                  return (
+                    <li key={evt.incident_id}>
+                      <Link
+                        to={`/report/${evt.reporting_slug}`}
+                        className="block rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-brand-50/40 px-3.5 py-2.5 transition space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-semibold text-brand-700 truncate">
+                            {evt.application_name}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
+                              isFixed
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {isFixed ? 'Fixed' : evt.severity}
+                          </span>
+                        </div>
+                        <p className="text-xs font-medium text-slate-800 line-clamp-1">
+                          {evt.title}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {evt.estimated_affected_users} Pioneer(s) affected · Confirm (+1) →
+                        </p>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
           <div className="ui-card p-5 space-y-4">
             <div>
               <h2 className="text-base font-bold text-slate-900">Top Pioneer Bug Hunters</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Community members helping Pi apps ship reliable fixes
+                Earn Guardian ranks &amp; recognition for verified bug reports
               </p>
             </div>
 
@@ -300,24 +390,43 @@ export default function EcosystemDirectoryPage() {
               </p>
             ) : (
               <ul className="space-y-2.5">
-                {hunters.map((hunter, idx) => (
-                  <li
-                    key={hunter.pi_username}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">
-                        {idx + 1}
-                      </span>
-                      <span className="truncate text-xs font-mono font-semibold text-slate-800">
-                        @{hunter.pi_username}
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-semibold text-emerald-700 shrink-0">
-                      {hunter.resolved_reports} fixed · {hunter.total_reports} reports
-                    </span>
-                  </li>
-                ))}
+                {hunters.map((hunter, idx) => {
+                  const tierClasses =
+                    HUNTER_TIER_STYLE[hunter.rank_badge] || HUNTER_TIER_STYLE['Bronze Scout'];
+                  return (
+                    <li
+                      key={hunter.pi_username}
+                      className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">
+                            {idx + 1}
+                          </span>
+                          <span className="truncate text-xs font-mono font-semibold text-slate-800">
+                            @{hunter.pi_username}
+                          </span>
+                        </div>
+                        {hunter.rank_badge && (
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${tierClasses}`}
+                          >
+                            {hunter.rank_badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-600 pl-8">
+                        <span className="font-semibold text-emerald-700">
+                          {hunter.resolved_reports} fixed · {hunter.total_reports} reports
+                        </span>
+                        <span className="font-bold text-brand-700 tabular-nums">
+                          {hunter.points ?? hunter.resolved_reports * 10 + hunter.total_reports * 2}{' '}
+                          pts
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

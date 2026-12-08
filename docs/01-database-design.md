@@ -287,6 +287,20 @@ CREATE INDEX ix_pi_payments_payer ON pi_payments (payer_user_id, created_at);
 CREATE INDEX ix_pi_payments_org ON pi_payments (organization_id, created_at);
 ```
 
+### 3.9 `incident_votes` (Pioneer "Me Too" Confirmations)
+```sql
+CREATE TABLE incident_votes (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    application_id  UUID NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+    incident_id     UUID NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_incident_votes_incident_user UNIQUE (incident_id, user_id)
+);
+
+CREATE INDEX idx_incident_votes_app_incident ON incident_votes (application_id, incident_id);
+```
+
 ---
 
 ## 4. Key Query Patterns

@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.identity.models import User
-from app.modules.incidents.models import Incident
+from app.modules.incidents.models import Incident, IncidentVote
 from app.modules.intelligence.models import AIInvestigation
 from app.modules.payments.models import PiPayment
 from app.modules.reporting.models import IssueReport, ReportFollowup
@@ -173,6 +173,14 @@ async def seed_demo_data() -> None:
         session.add(rep_2)
         session.add(rep_3)
         await session.flush()
+
+        session.add(
+            IncidentVote(
+                application_id=app_mart.id,
+                incident_id=inc_open.id,
+                user_id=pioneer_1.id,
+            )
+        )
 
         session.add(
             ReportFollowup(

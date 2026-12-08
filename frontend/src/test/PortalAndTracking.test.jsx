@@ -38,6 +38,46 @@ describe('Reporting Portal & Customer Tracking Flows', () => {
             }),
           };
         }
+        if (target.endsWith('/portal/pimart/pulse')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              application_id: 'app_1',
+              application_name: 'PiMart Checkout',
+              description: 'Marketplace checkout portal',
+              reporting_slug: 'pimart',
+              health_status: 'degraded',
+              open_incidents_count: 1,
+              resolved_incidents_count: 0,
+              resolution_rate_pct: 0,
+              incidents: [
+                {
+                  id: 'inc_1',
+                  title: 'Known Checkout Timeout',
+                  category: 'payment',
+                  severity: 'high',
+                  status: 'under_review',
+                  report_count: 2,
+                  estimated_affected_users: 4,
+                  updated_at: '2026-12-08T10:00:00Z',
+                  viewer_has_voted: false,
+                },
+              ],
+            }),
+          };
+        }
+        if (target.endsWith('/portal/pimart/incidents/inc_1/me-too') && options.method === 'POST') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              incident_id: 'inc_1',
+              estimated_affected_users: 5,
+              already_voted: false,
+            }),
+          };
+        }
         if (target.endsWith('/portal/pimart/reports') && options.method === 'POST') {
           return {
             ok: true,
@@ -64,6 +104,13 @@ describe('Reporting Portal & Customer Tracking Flows', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'PiMart Checkout' })).toBeInTheDocument();
+    expect(await screen.findByText('Known Checkout Timeout')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /me too \(\+1\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/✓ confirmed \(\+1\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/5 pioneer\(s\) affected/i)).toBeInTheDocument();
+    });
 
     fireEvent.change(screen.getByLabelText(/short summary of the problem/i), {
       target: { value: 'Checkout spins forever' },
