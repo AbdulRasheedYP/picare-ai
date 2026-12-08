@@ -103,6 +103,12 @@ export default function AppSettingsPage() {
           <h1 className="text-2xl font-bold text-slate-900 mt-1">{app.name} Settings</h1>
           <p className="text-xs font-mono text-slate-500">{app.app_identifier}</p>
         </div>
+        <Link
+          to={`/apps/${app.id}/dashboard`}
+          className="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700"
+        >
+          Open Dashboard
+        </Link>
       </div>
 
       <ErrorBanner message={error} onRetry={loadApp} />
