@@ -120,17 +120,16 @@ describe('Pi Ecosystem Reliability Directory', () => {
     expect(screen.getAllByText('PiMart Checkout').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('75%')).toBeInTheDocument();
 
-    // Switch to Live Pulse & Insights tab
-    fireEvent.click(screen.getByRole('tab', { name: /live pulse & insights/i }));
+    // Navigate via Sidebar links to Live Pulse & Bug Hunters Leaderboard
+    fireEvent.click(screen.getAllByRole('link', { name: /live pulse/i })[0]);
     expect(await screen.findByText('Payment approval hang fixed')).toBeInTheDocument();
 
-    // Switch to Bug Hunter Leaderboard tab
-    fireEvent.click(screen.getByRole('tab', { name: /bug hunter leaderboard/i }));
+    fireEvent.click(screen.getAllByRole('link', { name: /bug hunters/i })[0]);
     expect(await screen.findByText('@bug_hunter_99')).toBeInTheDocument();
     expect(screen.getAllByText('Gold Guardian').length).toBeGreaterThanOrEqual(1);
 
-    // Return to Apps Directory tab to boost & nominate
-    fireEvent.click(screen.getByRole('tab', { name: /apps directory/i }));
+    // Return via Sidebar link to App Directory to boost & nominate
+    fireEvent.click(screen.getAllByRole('link', { name: /app directory/i })[0]);
     fireEvent.click(screen.getByRole('button', { name: /boost \(1 π\)/i }));
 
     await waitFor(() => {

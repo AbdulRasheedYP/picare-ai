@@ -258,11 +258,20 @@ export default function EcosystemDirectoryPage() {
       colorClass: a.resolution_rate_pct >= 75 ? 'bg-emerald-500' : 'bg-brand-600',
     }));
 
-  const subTabs = [
-    { id: 'apps', label: 'Apps Directory', count: allApps.length },
-    { id: 'pulse', label: 'Live Pulse & Insights', count: livePulse.length },
-    { id: 'leaderboard', label: 'Bug Hunter Leaderboard', count: hunters.length },
-  ];
+  const viewMeta = {
+    apps: {
+      title: 'Pi App Reliability Directory',
+      subtitle: 'Browse active Pi applications, inspect reliability rates, or report issues.',
+    },
+    pulse: {
+      title: 'Live Ecosystem Pulse & Insights',
+      subtitle: 'Real-time Pi ecosystem reliability analytics, alerts, and recent verified fixes.',
+    },
+    leaderboard: {
+      title: 'Pioneer Bug Hunter Leaderboard',
+      subtitle: 'Top community contributors earning Guardian ranks across Pi apps.',
+    },
+  }[activeTab];
 
   return (
     <div className="space-y-4">
@@ -270,9 +279,10 @@ export default function EcosystemDirectoryPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-              Pi App Reliability Directory
+              {viewMeta.title}
             </h1>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <p className="text-xs sm:text-sm text-slate-600">{viewMeta.subtitle}</p>
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-600">
               <span className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-semibold text-slate-800 tabular-nums">
                 {summary.active_apps} Apps
               </span>
@@ -285,15 +295,17 @@ export default function EcosystemDirectoryPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setShowNominateForm((prev) => !prev)}
-              className="ui-btn-primary text-xs px-4"
-            >
-              {showNominateForm ? 'Close Nominate Form' : '+ Nominate Any Pi App'}
-            </button>
-          </div>
+          {activeTab === 'apps' && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setShowNominateForm((prev) => !prev)}
+                className="ui-btn-primary text-xs px-4"
+              >
+                {showNominateForm ? 'Close Nominate Form' : '+ Nominate Any Pi App'}
+              </button>
+            </div>
+          )}
         </div>
 
         {showNominateForm && (
@@ -367,39 +379,6 @@ export default function EcosystemDirectoryPage() {
             )}
           </div>
         )}
-
-        <div
-          aria-label="Directory Sub-Menu"
-          role="tablist"
-          className="flex flex-wrap gap-2 pt-2 border-t border-slate-200/70"
-        >
-          {subTabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => handleTabChange(tab.id)}
-                className={`inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl text-xs font-semibold border transition ${
-                  active
-                    ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       {nominatedApp && (
