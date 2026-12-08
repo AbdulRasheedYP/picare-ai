@@ -54,6 +54,7 @@ describe('PiCare AI Frontend Routes', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: /privacy policy/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /privacy policy/i })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /onboarding/i })).toBeInTheDocument();
   });
 });
