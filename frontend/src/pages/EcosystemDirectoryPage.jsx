@@ -78,6 +78,11 @@ export default function EcosystemDirectoryPage() {
     loadDirectory();
   }, [loadDirectory]);
 
+  useEffect(() => {
+    const paramTab = searchParams.get('tab');
+    setActiveTab(VALID_TABS.has(paramTab) ? paramTab : 'apps');
+  }, [searchParams]);
+
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
     if (tabId === 'apps') {
@@ -284,13 +289,10 @@ export default function EcosystemDirectoryPage() {
             <button
               type="button"
               onClick={() => setShowNominateForm((prev) => !prev)}
-              className="ui-btn-secondary text-xs px-3.5"
+              className="ui-btn-primary text-xs px-4"
             >
               {showNominateForm ? 'Close Nominate Form' : '+ Nominate Any Pi App'}
             </button>
-            <Link to="/onboarding" className="ui-btn-primary text-xs px-4">
-              + Register Your Pi App
-            </Link>
           </div>
         </div>
 

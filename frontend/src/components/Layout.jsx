@@ -19,7 +19,23 @@ function NavIcon({ name }) {
     case 'directory':
       return (
         <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      );
+    case 'pulse':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h4l3-7 4 14 3-7h4" />
+        </svg>
+      );
+    case 'trophy':
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M8 21h8m-4-4v4M6 4h12v4a6 6 0 11-12 0V4zm-2 2h2m12 0h2"
+          />
         </svg>
       );
     case 'reports':
@@ -106,11 +122,16 @@ function BrandMark({ onClick }) {
   );
 }
 
-function getPageLabel(pathname) {
-  if (pathname === '/') return 'Overview & Workspace Hub';
-  if (pathname.startsWith('/directory')) return 'Pi Ecosystem Reliability Directory';
+function getPageLabel(pathname, search) {
+  if (pathname === '/') return 'Overview & Workspaces';
+  if (pathname.startsWith('/directory')) {
+    const tab = new URLSearchParams(search).get('tab');
+    if (tab === 'pulse') return 'Pi Ecosystem · Live Pulse & Analytics';
+    if (tab === 'leaderboard') return 'Pi Ecosystem · Bug Hunter Leaderboard';
+    return 'Pi Ecosystem · App Directory';
+  }
   if (pathname.startsWith('/report/')) return 'Live App Pulse & Issue Portal';
-  if (pathname.startsWith('/onboarding')) return 'Developer Setup & Workspaces';
+  if (pathname.startsWith('/onboarding')) return 'Developer Onboarding & Setup';
   if (pathname.startsWith('/my-reports') || pathname.startsWith('/track/')) {
     return 'Pioneer Issue Tracking';
   }
@@ -123,7 +144,7 @@ function getPageLabel(pathname) {
 
 export default function Layout({ children }) {
   const { user, organizations, signOut } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarApps, setSidebarApps] = useState([]);
 
@@ -155,59 +176,86 @@ export default function Layout({ children }) {
 
   const effectiveAppId = routeAppId || sidebarApps[0]?.id || null;
   const effectiveApp = sidebarApps.find((a) => a.id === effectiveAppId) || sidebarApps[0] || null;
-
   const dashboardHref = effectiveAppId ? `/apps/${effectiveAppId}/dashboard` : '/';
+  const directoryTab = new URLSearchParams(search).get('tab') || 'apps';
 
-  const primaryNav = [
+  const workspaceMenu = [
     {
+      id: 'dashboard',
       to: dashboardHref,
       label: 'Dashboard',
       icon: 'dashboard',
-      matchPaths: ['/apps/', ...(effectiveAppId ? [] : ['/'])],
-      exact: !effectiveAppId,
     },
-    ...(effectiveAppId ? [{ to: '/', label: 'Workspace Hub', icon: 'home', exact: true }] : []),
-    { to: '/directory', label: 'Directory', icon: 'directory' },
-    ...(user ? [{ to: '/my-reports', label: 'My Reports', icon: 'reports' }] : []),
-    { to: '/onboarding', label: 'Onboarding', icon: 'onboarding' },
-    { to: '/privacy', label: 'Privacy', icon: 'privacy' },
+    ...(effectiveAppId
+      ? [
+          {
+            id: 'workspaces',
+            to: '/',
+            label: 'Workspaces',
+            icon: 'home',
+          },
+        ]
+      : []),
+    {
+      id: 'onboarding',
+      to: '/onboarding',
+      label: 'Onboarding',
+      icon: 'onboarding',
+    },
+    ...(effectiveAppId
+      ? [
+          {
+            id: 'settings',
+            to: `/apps/${effectiveAppId}/settings`,
+            label: 'App Settings',
+            icon: 'settings',
+          },
+        ]
+      : []),
   ];
 
-  const appNav = effectiveAppId
-    ? [
-        ...(effectiveApp?.reporting_slug
-          ? [
-              {
-                to: `/report/${effectiveApp.reporting_slug}`,
-                label: 'Live App Portal',
-                icon: 'directory',
-              },
-            ]
-          : []),
-        { to: `/apps/${effectiveAppId}/settings`, label: 'App Settings', icon: 'settings' },
-      ]
-    : [];
+  const ecosystemMenu = [
+    { id: 'dir-apps', to: '/directory', label: 'App Directory', icon: 'directory' },
+    { id: 'dir-pulse', to: '/directory?tab=pulse', label: 'Live Pulse', icon: 'pulse' },
+    { id: 'dir-leaders', to: '/directory?tab=leaderboard', label: 'Bug Hunters', icon: 'trophy' },
+  ];
+
+  const accountMenu = [
+    ...(user
+      ? [{ id: 'my-reports', to: '/my-reports', label: 'My Reports', icon: 'reports' }]
+      : []),
+    { id: 'privacy', to: '/privacy', label: 'Privacy', icon: 'privacy' },
+  ];
 
   const isActive = (item) => {
-    if (item.exact) {
-      return pathname === item.to;
+    switch (item.id) {
+      case 'dashboard':
+        return effectiveAppId
+          ? /^\/apps\/[^/]+\/(dashboard|incidents)/.test(pathname)
+          : pathname === '/';
+      case 'workspaces':
+        return pathname === '/';
+      case 'settings':
+        return /^\/apps\/[^/]+\/settings/.test(pathname);
+      case 'dir-apps':
+        return pathname === '/directory' && directoryTab === 'apps';
+      case 'dir-pulse':
+        return pathname === '/directory' && directoryTab === 'pulse';
+      case 'dir-leaders':
+        return pathname === '/directory' && directoryTab === 'leaderboard';
+      default:
+        return pathname === item.to || pathname.startsWith(`${item.to}/`);
     }
-    if (item.label === 'Dashboard') {
-      return pathname === '/' && !effectiveAppId
-        ? true
-        : /^\/apps\/[^/]+\/(dashboard|incidents)/.test(pathname);
-    }
-    return pathname === item.to || pathname.startsWith(`${item.to}/`);
   };
 
   const renderLink = (item, closeOnClick = false) => {
     const active = isActive(item);
     return (
       <Link
-        key={item.to}
+        key={item.id}
         to={item.to}
         onClick={closeOnClick ? () => setMobileOpen(false) : undefined}
-        className={`flex items-center gap-3 min-h-[42px] px-3 rounded-xl text-sm font-medium transition ${
+        className={`flex items-center gap-3 min-h-[40px] px-3 rounded-xl text-sm font-medium transition ${
           active
             ? 'bg-brand-50 text-brand-700 font-semibold border border-brand-100 shadow-sm'
             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-transparent'
@@ -232,19 +280,24 @@ export default function Layout({ children }) {
         <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5">
           <div className="space-y-1">
             <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Platform
+              {effectiveApp?.name || 'Workspace'}
             </p>
-            {primaryNav.map((item) => renderLink(item, false))}
+            {workspaceMenu.map((item) => renderLink(item, false))}
           </div>
 
-          {appNav.length > 0 && (
-            <div className="space-y-1 pt-3 border-t border-slate-100">
-              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
-                {effectiveApp?.name || 'Active App'}
-              </p>
-              {appNav.map((item) => renderLink(item, false))}
-            </div>
-          )}
+          <div className="space-y-1 pt-2 border-t border-slate-100">
+            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Pi Ecosystem
+            </p>
+            {ecosystemMenu.map((item) => renderLink(item, false))}
+          </div>
+
+          <div className="space-y-1 pt-2 border-t border-slate-100">
+            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Pioneer &amp; Trust
+            </p>
+            {accountMenu.map((item) => renderLink(item, false))}
+          </div>
         </nav>
 
         <div className="p-3.5 border-t border-slate-100 bg-slate-50/70">
@@ -310,11 +363,16 @@ export default function Layout({ children }) {
           </div>
 
           {mobileOpen && (
-            <div className="border-t border-slate-200 bg-white px-4 py-3 space-y-1.5">
-              {primaryNav.map((item) => renderLink(item, true))}
-              {appNav.map((item) => renderLink(item, true))}
+            <div className="border-t border-slate-200 bg-white px-4 py-3 space-y-3">
+              <div className="space-y-1">{workspaceMenu.map((item) => renderLink(item, true))}</div>
+              <div className="space-y-1 pt-2 border-t border-slate-100">
+                {ecosystemMenu.map((item) => renderLink(item, true))}
+              </div>
+              <div className="space-y-1 pt-2 border-t border-slate-100">
+                {accountMenu.map((item) => renderLink(item, true))}
+              </div>
               {user && (
-                <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                   <span className="text-xs font-mono text-slate-700">@{user.pi_username}</span>
                   <button
                     type="button"
@@ -335,22 +393,11 @@ export default function Layout({ children }) {
         <div className="hidden lg:flex h-14 items-center justify-between px-6 lg:px-8 border-b border-slate-200/70 bg-white/80 backdrop-blur-md sticky top-0 z-20">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span>{getPageLabel(pathname)}</span>
+            <span>{getPageLabel(pathname, search)}</span>
           </div>
-          <div className="flex items-center gap-2.5">
-            <Link
-              to="/directory"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-            >
-              Live Directory
-            </Link>
-            <Link
-              to="/onboarding"
-              className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 transition"
-            >
-              + New App Portal
-            </Link>
-          </div>
+          <span className="text-[11px] font-medium text-slate-400">
+            Pi Ecosystem Reliability Layer
+          </span>
         </div>
 
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 min-w-0">

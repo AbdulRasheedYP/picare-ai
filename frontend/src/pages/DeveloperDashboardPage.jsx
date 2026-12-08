@@ -168,10 +168,7 @@ export default function DeveloperDashboardPage() {
     <div className="space-y-5">
       <div className="ui-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link to="/onboarding" className="text-xs font-semibold text-brand-600 hover:underline">
-            ← Back to Organizations &amp; Apps
-          </Link>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
             {app?.name || 'Application'} Dashboard
           </h1>
           {app?.reporting_slug && (
@@ -201,13 +198,10 @@ export default function DeveloperDashboardPage() {
             </button>
           )}
           {app?.reporting_slug && (
-            <Link to={`/report/${app.reporting_slug}`} className="ui-btn-secondary text-xs px-3.5">
-              Preview Reporting Portal
+            <Link to={`/report/${app.reporting_slug}`} className="ui-btn-primary text-xs px-4">
+              Open Reporting Portal →
             </Link>
           )}
-          <Link to={`/apps/${appId}/settings`} className="ui-btn-primary text-xs px-4">
-            App Settings &amp; Team
-          </Link>
         </div>
       </div>
 

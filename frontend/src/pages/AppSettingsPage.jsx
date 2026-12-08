@@ -101,18 +101,14 @@ export default function AppSettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <Link to="/onboarding" className="text-xs font-medium text-brand-600 hover:underline">
-            ← Back to Organizations & Apps
-          </Link>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">{app.name} Settings</h1>
-          <p className="text-xs font-mono text-slate-500">{app.app_identifier}</p>
+          <h1 className="text-2xl font-bold text-slate-900">{app.name} Settings</h1>
+          <p className="text-xs font-mono text-slate-500 mt-0.5">{app.app_identifier}</p>
         </div>
-        <Link
-          to={`/apps/${app.id}/dashboard`}
-          className="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700"
-        >
-          Open Dashboard
-        </Link>
+        {app.reporting_slug && (
+          <Link to={`/report/${app.reporting_slug}`} className="ui-btn-secondary text-xs px-4">
+            Open Reporting Portal →
+          </Link>
+        )}
       </div>
 
       <ErrorBanner message={error} onRetry={loadApp} />
