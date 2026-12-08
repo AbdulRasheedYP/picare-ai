@@ -28,28 +28,33 @@ export default function IncidentWorkspacePage() {
   const [error, setError] = useState(null);
   const [actionError, setActionError] = useState(null);
 
-  const loadWorkspace = useCallback(async () => {
-    if (!user || !appId || !incidentId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const [appInfo, workspaceDetail, allIncidents] = await Promise.all([
-        getApplication(appId),
-        getIncidentDetail(appId, incidentId),
-        listAppIncidents(appId, { pageSize: 25 }),
-      ]);
-      setApp(appInfo);
-      setDetail(workspaceDetail);
-      setOtherIncidents((allIncidents.items || []).filter((item) => item.id !== incidentId));
-    } catch (err) {
-      setError(err.message || 'Unable to load incident workspace.');
-    } finally {
-      setLoading(false);
-    }
-  }, [appId, incidentId, user]);
+  const loadWorkspace = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!user || !appId || !incidentId) {
+        setLoading(false);
+        return;
+      }
+      if (!silent) {
+        setLoading(true);
+      }
+      setError(null);
+      try {
+        const [appInfo, workspaceDetail, allIncidents] = await Promise.all([
+          getApplication(appId),
+          getIncidentDetail(appId, incidentId),
+          listAppIncidents(appId, { pageSize: 25 }),
+        ]);
+        setApp(appInfo);
+        setDetail(workspaceDetail);
+        setOtherIncidents((allIncidents.items || []).filter((item) => item.id !== incidentId));
+      } catch (err) {
+        setError(err.message || 'Unable to load incident workspace.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [appId, incidentId, user],
+  );
 
   useEffect(() => {
     loadWorkspace();
@@ -98,7 +103,7 @@ export default function IncidentWorkspacePage() {
       navigate(`/apps/${appId}/incidents/${res.incident_id}`);
       return;
     }
-    await loadWorkspace();
+    await loadWorkspace({ silent: true });
   };
 
   return (
@@ -127,7 +132,7 @@ export default function IncidentWorkspacePage() {
 
         <button
           type="button"
-          onClick={loadWorkspace}
+          onClick={() => loadWorkspace({ silent: true })}
           className="min-h-[44px] px-4 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
         >
           Refresh Workspace
@@ -145,7 +150,7 @@ export default function IncidentWorkspacePage() {
           </p>
           <button
             type="button"
-            onClick={loadWorkspace}
+            onClick={() => loadWorkspace({ silent: true })}
             className="min-h-[44px] px-4 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700"
           >
             Refresh AI Status
@@ -164,7 +169,7 @@ export default function IncidentWorkspacePage() {
         appId={appId}
         incident={incident}
         canWrite={canWrite}
-        onUpdated={loadWorkspace}
+        onUpdated={() => loadWorkspace({ silent: true })}
       />
 
       <section className="space-y-4">
