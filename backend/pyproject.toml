@@ -18,15 +18,15 @@ dependencies = [
     "pgvector>=0.3.6,<1.0.0",
     "httpx>=0.28.0,<1.0.0",
     "google-genai>=1.0.0,<2.0.0",
-    "pillow>=11.0.0,<12.0.0",
+    "pillow>=13.0.0,<14.0.0",
     "python-multipart>=0.0.17,<1.0.0",
     "pyjwt>=2.10.0,<3.0.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.3.0,<9.0.0",
-    "pytest-asyncio>=0.24.0,<1.0.0",
+    "pytest>=9.0.3,<10.0.0",
+    "pytest-asyncio>=0.24.0,<2.0.0",
     "pytest-cov>=6.0.0,<7.0.0",
     "ruff>=0.8.2,<1.0.0",
     "mypy>=1.13.0,<2.0.0",
@@ -63,6 +63,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 
 [tool.importlinter]
