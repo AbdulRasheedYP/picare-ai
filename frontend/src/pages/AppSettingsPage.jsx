@@ -20,12 +20,14 @@ export default function AppSettingsPage() {
   const [error, setError] = useState(null);
   const [savedMsg, setSavedMsg] = useState('');
 
+  const userId = user?.id;
+
   const loadApp = useCallback(async () => {
-    if (!user || !appId) {
+    if (!userId || !appId) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    setLoading((prev) => (app ? prev : true));
     setError(null);
     try {
       const data = await getApplication(appId);
@@ -39,7 +41,7 @@ export default function AppSettingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [appId, user]);
+  }, [appId, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadApp();

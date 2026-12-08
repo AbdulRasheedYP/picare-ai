@@ -98,7 +98,7 @@ export default function TeamMembersPanel({ organizationId, callerRole }) {
               id="invite-role"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value)}
-              className="mt-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm"
+              className="mt-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm leading-snug"
             >
               <option value="developer">Developer</option>
               <option value="viewer">Viewer</option>

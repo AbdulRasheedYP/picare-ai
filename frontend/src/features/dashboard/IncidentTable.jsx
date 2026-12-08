@@ -67,7 +67,7 @@ export default function IncidentTable({
               id="filter-status"
               value={filters.status}
               onChange={(e) => onFilterChange({ status: e.target.value, page: 1 })}
-              className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm bg-white"
+              className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 py-2.5 text-sm leading-snug bg-white"
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -85,7 +85,7 @@ export default function IncidentTable({
               id="filter-severity"
               value={filters.severity}
               onChange={(e) => onFilterChange({ severity: e.target.value, page: 1 })}
-              className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm bg-white"
+              className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 py-2.5 text-sm leading-snug bg-white"
             >
               {SEVERITY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -103,7 +103,7 @@ export default function IncidentTable({
               id="filter-sort"
               value={filters.sort}
               onChange={(e) => onFilterChange({ sort: e.target.value, page: 1 })}
-              className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm bg-white"
+              className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 py-2.5 text-sm leading-snug bg-white"
             >
               <option value="created_at">Newest First</option>
               <option value="severity">Highest Severity</option>
@@ -119,7 +119,7 @@ export default function IncidentTable({
               aria-label="Filter by category"
               value={filters.category}
               onChange={(e) => onFilterChange({ category: e.target.value, page: 1 })}
-              className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-xs font-medium bg-white"
+              className="min-h-[44px] rounded-lg border border-slate-300 px-3 py-2.5 text-xs font-medium leading-snug bg-white"
             >
               {CATEGORY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
