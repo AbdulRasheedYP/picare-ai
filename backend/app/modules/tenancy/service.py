@@ -1,7 +1,7 @@
 """tenancy.service: Organization, RBAC membership, and application management."""
 
-import secrets
-from typing import cast
+from secrets import token_hex
+from typing import Any, cast
 from uuid import UUID
 
 from fastapi import status
@@ -32,6 +32,18 @@ from app.shared.errors import AppError
 
 ALL_ORG_ROLES = {"owner", "admin", "developer", "viewer"}
 ADMIN_ROLES = {"owner", "admin"}
+DEFAULT_APP_SETTINGS: dict[str, Any] = {
+    "allowed_categories": [
+        "crash",
+        "payment",
+        "auth",
+        "performance",
+        "ui_ux",
+        "integration",
+        "other",
+    ],
+    "collect_device_info_prompt": True,
+}
 
 
 def _build_reporting_url(reporting_slug: str, settings: Settings) -> str:
@@ -50,7 +62,7 @@ def _to_app_public(app: Application, settings: Settings) -> AppPublic:
         reporting_url=_build_reporting_url(app.reporting_slug, settings),
         pi_app_url=app.pi_app_url,
         is_active=app.is_active,
-        settings=app.settings,
+        settings=app.settings or dict(DEFAULT_APP_SETTINGS),
         created_at=app.created_at,
     )
 
@@ -439,7 +451,7 @@ async def create_application(
             status_code=status.HTTP_409_CONFLICT,
         )
 
-    app_identifier = f"app_{secrets.token_hex(4)}"
+    app_identifier = f"app_{token_hex(4)}"
     app = Application(
         organization_id=org_id,
         name=payload.name.strip(),
@@ -448,6 +460,7 @@ async def create_application(
         reporting_slug=payload.reporting_slug,
         pi_app_url=payload.pi_app_url.strip() if payload.pi_app_url else None,
         is_active=True,
+        settings=dict(DEFAULT_APP_SETTINGS),
     )
     session.add(app)
     await session.flush()
