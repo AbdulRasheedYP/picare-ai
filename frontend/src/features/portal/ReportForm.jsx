@@ -95,14 +95,11 @@ export default function ReportForm({ portalApp, onSubmitted }) {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5 shadow-sm"
-    >
+    <form onSubmit={handleSubmit} className="ui-card p-6 sm:p-7 space-y-6">
       <ErrorBanner message={error} />
 
-      <div className="space-y-2">
-        <span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+      <div className="space-y-2.5">
+        <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
           What kind of problem is it?
         </span>
         <div className="flex flex-wrap gap-2">
@@ -113,10 +110,10 @@ export default function ReportForm({ portalApp, onSubmitted }) {
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold border transition-colors ${
+                className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border transition ${
                   active
-                    ? 'bg-brand-600 text-white border-brand-600'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
                 {CATEGORY_LABELS[cat] || cat}
@@ -127,7 +124,7 @@ export default function ReportForm({ portalApp, onSubmitted }) {
       </div>
 
       <div>
-        <label htmlFor="report-title" className="block text-sm font-medium text-slate-800">
+        <label htmlFor="report-title" className="block text-sm font-semibold text-slate-800">
           Short summary of the problem
         </label>
         <input
@@ -139,12 +136,12 @@ export default function ReportForm({ portalApp, onSubmitted }) {
           placeholder="e.g., Payment screen spins forever after checkout"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
+          className="ui-input mt-1.5"
         />
       </div>
 
       <div>
-        <label htmlFor="report-description" className="block text-sm font-medium text-slate-800">
+        <label htmlFor="report-description" className="block text-sm font-semibold text-slate-800">
           Describe what went wrong
         </label>
         <textarea
@@ -156,12 +153,12 @@ export default function ReportForm({ portalApp, onSubmitted }) {
           placeholder="Tell us what happened, any error message you saw, and what you expected..."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm"
+          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
         />
       </div>
 
       <div>
-        <label htmlFor="report-steps" className="block text-sm font-medium text-slate-800">
+        <label htmlFor="report-steps" className="block text-sm font-semibold text-slate-800">
           Steps to reproduce (optional)
         </label>
         <textarea
@@ -171,12 +168,12 @@ export default function ReportForm({ portalApp, onSubmitted }) {
           placeholder="1. Open Cart  2. Tap Pay with Pi  3. Loading never finishes"
           value={stepsToReproduce}
           onChange={(e) => setStepsToReproduce(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm"
+          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
         />
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="report-screenshots" className="block text-sm font-medium text-slate-800">
+      <div className="space-y-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+        <label htmlFor="report-screenshots" className="block text-sm font-semibold text-slate-800">
           Add screenshots (optional, up to 3 images, max 5 MB each)
         </label>
         <input
@@ -185,15 +182,15 @@ export default function ReportForm({ portalApp, onSubmitted }) {
           accept="image/png,image/jpeg,image/webp"
           multiple
           onChange={handleFileChange}
-          className="block w-full text-sm text-slate-600 file:mr-3 file:min-h-[44px] file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-4 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-50"
+          className="block w-full text-sm text-slate-600 file:mr-3 file:min-h-[44px] file:rounded-xl file:border file:border-slate-300 file:bg-white file:px-4 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-100"
         />
 
         {files.length > 0 && (
-          <ul className="space-y-2 pt-1">
+          <ul className="space-y-2 pt-2">
             {files.map((file, idx) => (
               <li
                 key={`${file.name}-${idx}`}
-                className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs"
               >
                 <span className="truncate font-medium text-slate-700">
                   {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
@@ -211,12 +208,12 @@ export default function ReportForm({ portalApp, onSubmitted }) {
         )}
       </div>
 
-      <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+      <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 cursor-pointer">
         <input
           type="checkbox"
           checked={deviceConsented}
           onChange={(e) => setDeviceConsented(e.target.checked)}
-          className="mt-0.5 h-5 w-5 rounded border-slate-300"
+          className="mt-0.5 h-5 w-5 rounded border-slate-300 text-brand-600"
         />
         <span>
           Include basic browser and screen size info to help the developer reproduce this issue
@@ -224,11 +221,7 @@ export default function ReportForm({ portalApp, onSubmitted }) {
         </span>
       </label>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="w-full sm:w-auto min-h-[44px] px-6 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50"
-      >
+      <button type="submit" disabled={submitting} className="ui-btn-primary w-full sm:w-auto px-6">
         {submitting ? 'Submitting report...' : 'Submit Issue Report'}
       </button>
     </form>

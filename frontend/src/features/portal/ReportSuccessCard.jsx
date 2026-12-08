@@ -44,16 +44,10 @@ export default function ReportSuccessCard({ result, appName }) {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link
-          to={`/track/${result.tracking_ref}`}
-          className="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700"
-        >
+        <Link to={`/track/${result.tracking_ref}`} className="ui-btn-primary">
           Track Report Progress
         </Link>
-        <Link
-          to="/my-reports"
-          className="inline-flex items-center min-h-[44px] px-5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
+        <Link to="/my-reports" className="ui-btn-secondary">
           View All My Reports
         </Link>
       </div>

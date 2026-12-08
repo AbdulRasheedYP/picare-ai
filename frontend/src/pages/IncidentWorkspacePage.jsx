@@ -160,117 +160,120 @@ export default function IncidentWorkspacePage() {
 
       <ErrorBanner message={actionError} onRetry={() => setActionError(null)} />
 
-      <AiInvestigationPanel
-        investigation={primaryReportWithAi?.ai_investigation || null}
-        aiStatus={primaryReportWithAi?.ai_status || 'pending'}
-      />
-
-      <ResolutionForm
-        appId={appId}
-        incident={incident}
-        canWrite={canWrite}
-        onUpdated={() => loadWorkspace({ silent: true })}
-      />
-
-      <section className="space-y-4">
-        <h2 className="text-lg font-bold text-slate-900">
-          Linked Customer Reports ({reports.length})
-        </h2>
-
-        {reports.length === 0 ? (
-          <EmptyState
-            title="No reports currently linked"
-            description="All linked reports may have been split or merged into another incident."
+      <div className="grid gap-6 lg:grid-cols-12 items-start">
+        <div className="lg:col-span-7 space-y-6">
+          <AiInvestigationPanel
+            investigation={primaryReportWithAi?.ai_investigation || null}
+            aiStatus={primaryReportWithAi?.ai_status || 'pending'}
           />
-        ) : (
-          reports.map((rep) => (
-            <article
-              key={rep.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <span className="text-xs font-mono font-semibold text-brand-700">
-                    {rep.tracking_ref}
-                  </span>
-                  <h3 className="text-base font-semibold text-slate-900 mt-0.5">{rep.title}</h3>
-                </div>
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={rep.status} />
-                  <span className="text-xs text-slate-500">AI: {rep.ai_status}</span>
-                </div>
-              </div>
 
-              <p className="text-sm text-slate-700 whitespace-pre-line">{rep.description}</p>
+          <section className="space-y-4">
+            <h2 className="text-lg font-bold text-slate-900">
+              Linked Customer Reports ({reports.length})
+            </h2>
 
-              {rep.steps_to_reproduce && (
-                <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700 space-y-1">
-                  <p className="font-semibold text-slate-800">Steps to Reproduce</p>
-                  <p className="whitespace-pre-line">{rep.steps_to_reproduce}</p>
-                </div>
-              )}
-
-              {rep.attachments?.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold text-slate-700">Customer Screenshots</p>
-                  <div className="flex flex-wrap gap-3">
-                    {rep.attachments.map((att) => (
-                      <a
-                        key={att.id}
-                        href={getDashboardAttachmentUrl(att.url)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block rounded-lg border border-slate-200 overflow-hidden bg-slate-50"
-                      >
-                        <img
-                          src={getDashboardAttachmentUrl(att.url)}
-                          alt={`Screenshot for ${rep.tracking_ref}`}
-                          className="h-28 w-40 object-cover"
-                        />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <DuplicateReviewBanner
-                appId={appId}
-                report={rep}
-                otherIncidents={otherIncidents}
-                canWrite={canWrite}
-                onResolved={handleDuplicateResolved}
-                onError={setActionError}
+            {reports.length === 0 ? (
+              <EmptyState
+                title="No reports currently linked"
+                description="All linked reports may have been split or merged into another incident."
               />
+            ) : (
+              reports.map((rep) => (
+                <article key={rep.id} className="ui-card p-5 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-mono font-semibold text-brand-700">
+                        {rep.tracking_ref}
+                      </span>
+                      <h3 className="text-base font-semibold text-slate-900 mt-0.5">{rep.title}</h3>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={rep.status} />
+                      <span className="text-xs text-slate-500">AI: {rep.ai_status}</span>
+                    </div>
+                  </div>
 
-              {rep.followups?.length > 0 && (
-                <div className="border-t border-slate-100 pt-3 space-y-2">
-                  <p className="text-xs font-semibold text-slate-600">Notes & Follow-ups</p>
-                  <ul className="space-y-2">
-                    {rep.followups.map((fu) => (
-                      <li
-                        key={fu.id}
-                        className={`rounded-lg p-3 text-xs ${
-                          fu.is_public
-                            ? 'bg-slate-50 border border-slate-200 text-slate-800'
-                            : 'bg-amber-50/70 border border-amber-200 text-amber-950'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="font-semibold capitalize">{fu.author_role}</span>
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600">
-                            {fu.is_public ? 'Customer Visible' : 'Internal Only'}
-                          </span>
-                        </div>
-                        <p>{fu.message}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </article>
-          ))
-        )}
-      </section>
+                  <p className="text-sm text-slate-700 whitespace-pre-line">{rep.description}</p>
+
+                  {rep.steps_to_reproduce && (
+                    <div className="rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700 space-y-1">
+                      <p className="font-semibold text-slate-800">Steps to Reproduce</p>
+                      <p className="whitespace-pre-line">{rep.steps_to_reproduce}</p>
+                    </div>
+                  )}
+
+                  {rep.attachments?.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-slate-700">Customer Screenshots</p>
+                      <div className="flex flex-wrap gap-3">
+                        {rep.attachments.map((att) => (
+                          <a
+                            key={att.id}
+                            href={getDashboardAttachmentUrl(att.url)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block rounded-xl border border-slate-200 overflow-hidden bg-slate-50 hover:opacity-90 transition"
+                          >
+                            <img
+                              src={getDashboardAttachmentUrl(att.url)}
+                              alt={`Screenshot for ${rep.tracking_ref}`}
+                              className="h-28 w-40 object-cover"
+                            />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <DuplicateReviewBanner
+                    appId={appId}
+                    report={rep}
+                    otherIncidents={otherIncidents}
+                    canWrite={canWrite}
+                    onResolved={handleDuplicateResolved}
+                    onError={setActionError}
+                  />
+
+                  {rep.followups?.length > 0 && (
+                    <div className="border-t border-slate-100 pt-3 space-y-2">
+                      <p className="text-xs font-semibold text-slate-600">Notes &amp; Follow-ups</p>
+                      <ul className="space-y-2">
+                        {rep.followups.map((fu) => (
+                          <li
+                            key={fu.id}
+                            className={`rounded-xl p-3 text-xs ${
+                              fu.is_public
+                                ? 'bg-slate-50 border border-slate-200 text-slate-800'
+                                : 'bg-amber-50/70 border border-amber-200 text-amber-950'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="font-semibold capitalize">{fu.author_role}</span>
+                              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                                {fu.is_public ? 'Customer Visible' : 'Internal Only'}
+                              </span>
+                            </div>
+                            <p>{fu.message}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
+          </section>
+        </div>
+
+        <aside className="lg:col-span-5 lg:sticky lg:top-24">
+          <ResolutionForm
+            appId={appId}
+            incident={incident}
+            canWrite={canWrite}
+            onUpdated={() => loadWorkspace({ silent: true })}
+          />
+        </aside>
+      </div>
     </div>
   );
 }

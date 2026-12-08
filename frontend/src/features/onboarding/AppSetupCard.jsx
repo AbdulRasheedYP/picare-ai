@@ -25,64 +25,66 @@ export function AppCard({ app }) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="font-semibold text-slate-900">{app.name}</h3>
-          <p className="text-xs font-mono text-slate-500 mt-0.5">{app.app_identifier}</p>
-        </div>
-        <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-            app.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-          }`}
-        >
-          {app.is_active ? 'Active' : 'Paused'}
-        </span>
-      </div>
-
-      {app.description && <p className="text-sm text-slate-600">{app.description}</p>}
-
-      <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2">
-        <p className="text-xs font-medium text-slate-700">Customer Reporting Portal Link</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="flex-1 min-w-0 truncate text-xs text-slate-800">
-            {app.reporting_url}
-          </code>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100"
+    <div className="ui-card p-5 space-y-4 flex flex-col justify-between transition hover:shadow-elevated">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">{app.name}</h3>
+            <p className="text-xs font-mono text-slate-500 mt-0.5">{app.app_identifier}</p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              app.is_active
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-slate-100 text-slate-600 border border-slate-200'
+            }`}
           >
-            {copied ? 'Copied!' : 'Copy Link'}
-          </button>
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                app.is_active ? 'bg-emerald-500' : 'bg-slate-400'
+              }`}
+            />
+            {app.is_active ? 'Active' : 'Paused'}
+          </span>
+        </div>
+
+        {app.description && <p className="text-sm text-slate-600">{app.description}</p>}
+
+        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Customer Reporting Portal Link
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="flex-1 min-w-0 truncate text-xs font-mono text-slate-800">
+              {app.reporting_url}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="min-h-[44px] px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+            >
+              {copied ? 'Copied!' : 'Copy Link'}
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <Link
-          to={`/apps/${app.id}/dashboard`}
-          className="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700"
-        >
+        <Link to={`/apps/${app.id}/dashboard`} className="ui-btn-primary text-xs px-4 flex-1">
           Open Dashboard
         </Link>
-        <Link
-          to={`/apps/${app.id}/settings`}
-          className="inline-flex items-center min-h-[44px] px-4 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          App Settings & Team
-        </Link>
-        <Link
-          to={`/report/${app.reporting_slug}`}
-          className="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
-        >
+        <Link to={`/report/${app.reporting_slug}`} className="ui-btn-secondary text-xs px-3.5">
           Preview Portal
+        </Link>
+        <Link to={`/apps/${app.id}/settings`} className="ui-btn-secondary text-xs px-3.5">
+          Settings
         </Link>
       </div>
     </div>
   );
 }
 
-export default function AppSetupCard({ organizationId, onCreated }) {
+export default function AppSetupCard({ organizationId, onCreated, onBack = null }) {
   const [name, setName] = useState('');
   const [reportingSlug, setReportingSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
@@ -122,15 +124,19 @@ export default function AppSetupCard({ organizationId, onCreated }) {
     }
   };
 
+  const previewOrigin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://picare.app';
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm"
-    >
-      <div>
-        <h3 className="text-base font-semibold text-slate-900">Register Pi Application</h3>
-        <p className="text-xs text-slate-600 mt-0.5">
-          Generates an isolated dashboard and unique Reporting Portal link.
+    <form onSubmit={handleSubmit} className="ui-card p-6 sm:p-7 space-y-5">
+      <div className="space-y-1">
+        <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
+          Step 3 · Application Setup
+        </span>
+        <h3 className="text-lg font-bold text-slate-900">Register Pi Application</h3>
+        <p className="text-sm text-slate-600">
+          Configure your app details to generate a private Developer Dashboard and public Reporting
+          Portal link.
         </p>
       </div>
 
@@ -138,7 +144,7 @@ export default function AppSetupCard({ organizationId, onCreated }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="app-name" className="block text-xs font-medium text-slate-700">
+          <label htmlFor="app-name" className="block text-xs font-semibold text-slate-700">
             Application Name
           </label>
           <input
@@ -150,12 +156,12 @@ export default function AppSetupCard({ organizationId, onCreated }) {
             placeholder="PiMart Checkout"
             value={name}
             onChange={(e) => handleNameChange(e.target.value)}
-            className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
+            className="ui-input mt-1.5"
           />
         </div>
 
         <div>
-          <label htmlFor="app-slug" className="block text-xs font-medium text-slate-700">
+          <label htmlFor="app-slug" className="block text-xs font-semibold text-slate-700">
             Reporting URL Slug
           </label>
           <input
@@ -171,14 +177,21 @@ export default function AppSetupCard({ organizationId, onCreated }) {
               setSlugEdited(true);
               setReportingSlug(e.target.value.toLowerCase());
             }}
-            className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm font-mono"
+            className="ui-input mt-1.5 font-mono"
           />
         </div>
       </div>
 
+      <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3 text-xs">
+        <span className="font-semibold text-slate-600">Live Reporting Link Preview: </span>
+        <code className="font-mono text-brand-700 break-all">
+          {previewOrigin}/report/{reportingSlug || 'your-app-slug'}
+        </code>
+      </div>
+
       <div>
-        <label htmlFor="app-description" className="block text-xs font-medium text-slate-700">
-          Short Description
+        <label htmlFor="app-description" className="block text-xs font-semibold text-slate-700">
+          Short Description (shown to Pioneers on Reporting Portal)
         </label>
         <input
           id="app-description"
@@ -187,12 +200,12 @@ export default function AppSetupCard({ organizationId, onCreated }) {
           placeholder="Marketplace app for Pioneers"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
+          className="ui-input mt-1.5"
         />
       </div>
 
       <div>
-        <label htmlFor="app-url" className="block text-xs font-medium text-slate-700">
+        <label htmlFor="app-url" className="block text-xs font-semibold text-slate-700">
           Pi App / PiNet URL (optional)
         </label>
         <input
@@ -202,17 +215,23 @@ export default function AppSetupCard({ organizationId, onCreated }) {
           placeholder="https://pimart.pinet.com"
           value={piAppUrl}
           onChange={(e) => setPiAppUrl(e.target.value)}
-          className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
+          className="ui-input mt-1.5"
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="min-h-[44px] px-5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50"
-      >
-        {submitting ? 'Registering...' : 'Generate Reporting Link'}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        {onBack ? (
+          <button type="button" onClick={onBack} className="ui-btn-secondary">
+            ← Back to Organization
+          </button>
+        ) : (
+          <span />
+        )}
+        <button type="submit" disabled={submitting} className="ui-btn-primary">
+          <span>{submitting ? 'Generating Link...' : 'Generate Reporting Link'}</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </form>
   );
 }

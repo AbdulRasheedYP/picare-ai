@@ -121,4 +121,84 @@ describe('Onboarding & App Registration Flow', () => {
     });
     expect(screen.getByText('app_9f8c7d12')).toBeInTheDocument();
   });
+
+  it('shows registered apps and supports navigating wizard steps for returning developers', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        const target = String(url);
+        if (target.endsWith('/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              user: { id: 'u1', pi_uid: 'pi_1', pi_username: 'alice_pi' },
+              organizations: [],
+            }),
+          };
+        }
+        if (target.endsWith('/orgs')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                id: 'org_1',
+                name: 'PiPay Labs',
+                slug: 'pipay-labs',
+                role: 'owner',
+                created_at: '2026-12-08T10:00:00Z',
+              },
+            ],
+          };
+        }
+        if (target.endsWith('/orgs/org_1/apps')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                id: 'app_1',
+                organization_id: 'org_1',
+                name: 'PiMart Checkout',
+                description: 'Storefront app',
+                app_identifier: 'app_9f8c7d12',
+                reporting_slug: 'pimart-checkout',
+                reporting_url: 'https://picare.example.com/report/pimart-checkout',
+                is_active: true,
+                settings: {},
+              },
+            ],
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/onboarding']}>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/registered applications/i)).toBeInTheDocument();
+    expect(screen.getByText('PiMart Checkout')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ new application/i }));
+    expect(
+      await screen.findByRole('heading', { name: /register pi application/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /back to organization/i }));
+    expect(
+      await screen.findByRole('heading', { name: /select an organization/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /continue with pipay labs/i }));
+    expect(
+      await screen.findByRole('heading', { name: /register pi application/i }),
+    ).toBeInTheDocument();
+  });
 });
