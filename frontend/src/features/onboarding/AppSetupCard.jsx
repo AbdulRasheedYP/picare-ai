@@ -60,6 +60,12 @@ export function AppCard({ app }) {
 
       <div className="flex flex-wrap gap-2 pt-1">
         <Link
+          to={`/apps/${app.id}/dashboard`}
+          className="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700"
+        >
+          Open Dashboard
+        </Link>
+        <Link
           to={`/apps/${app.id}/settings`}
           className="inline-flex items-center min-h-[44px] px-4 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
         >
