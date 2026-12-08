@@ -108,7 +108,7 @@ export default function IncidentWorkspacePage() {
 
   return (
     <div className="space-y-5">
-      <header className="ui-card p-4 sm:p-5 flex flex-wrap items-start justify-between gap-4">
+      <header className="ui-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="space-y-1.5 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Link
@@ -136,7 +136,7 @@ export default function IncidentWorkspacePage() {
         <button
           type="button"
           onClick={() => loadWorkspace({ silent: true })}
-          className="ui-btn-secondary text-xs px-4 shrink-0"
+          className="ui-btn-secondary text-xs px-4 shrink-0 self-start"
         >
           Refresh Workspace
         </button>
