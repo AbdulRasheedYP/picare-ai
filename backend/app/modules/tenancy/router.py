@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.identity.contracts import (
@@ -11,7 +11,9 @@ from app.modules.identity.contracts import (
     get_current_user,
 )
 from app.modules.tenancy.schemas import (
+    AppClaimRequest,
     AppCreateRequest,
+    AppNominateRequest,
     AppPublic,
     AppUpdateRequest,
     MemberInviteRequest,
@@ -21,6 +23,7 @@ from app.modules.tenancy.schemas import (
     OrgPublic,
 )
 from app.modules.tenancy.service import (
+    claim_community_app,
     create_application,
     create_organization,
     get_application,
@@ -28,11 +31,13 @@ from app.modules.tenancy.service import (
     list_org_applications,
     list_org_members,
     list_user_organizations,
+    nominate_community_app,
     update_application,
     update_member_role,
 )
 from app.shared.config import Settings
 from app.shared.database import get_db_session
+from app.shared.rate_limit import rate_limiter
 
 router = APIRouter(tags=["tenancy"])
 
@@ -161,3 +166,41 @@ async def update_app_endpoint(
 ) -> AppPublic:
     """Update application settings or active status."""
     return await update_application(session, app_id, payload, current_user.id, settings)
+
+
+@router.post(
+    "/portal/nominate",
+    response_model=AppPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+async def nominate_community_app_endpoint(
+    payload: AppNominateRequest,
+    request: Request,
+    current_user: IdentityUserDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_app_settings),
+) -> AppPublic:
+    """Nominate an unclaimed Pi ecosystem app so Pioneers can report bugs immediately."""
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(
+        f"portal:nominate:{current_user.pi_uid}:{client_ip}",
+        max_requests=10,
+        window_seconds=900,
+    )
+    return await nominate_community_app(session, payload, current_user.id, settings)
+
+
+@router.post(
+    "/apps/{app_id}/claim",
+    response_model=AppPublic,
+    status_code=status.HTTP_200_OK,
+)
+async def claim_community_app_endpoint(
+    app_id: UUID,
+    payload: AppClaimRequest,
+    current_user: IdentityUserDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_app_settings),
+) -> AppPublic:
+    """Claim an unclaimed community-tracked Pi app into a developer organization."""
+    return await claim_community_app(session, app_id, payload, current_user.id, settings)

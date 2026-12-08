@@ -41,6 +41,7 @@ class PublicPortalAppDTO:
     reporting_slug: str
     is_active: bool
     allowed_categories: list[str]
+    is_claimed: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,12 +49,13 @@ class DirectoryAppDTO:
     """Public application entry surfaced on the Ecosystem Health Directory."""
 
     id: UUID
-    organization_id: UUID
+    organization_id: UUID | None
     name: str
     description: str
     reporting_slug: str
     pi_app_url: str | None
     plan: str
+    is_claimed: bool = True
 
 
 def require_app_role(*allowed_roles: str) -> Callable[..., Awaitable[AppContextDTO]]:
@@ -132,8 +134,8 @@ async def activate_org_pro_plan(
 async def ensure_application_exists(
     session: AsyncSession,
     app_id: UUID,
-) -> UUID:
-    """Verify application exists and return its organization_id."""
+) -> UUID | None:
+    """Verify application exists and return its organization_id (None if unclaimed)."""
     from app.modules.tenancy.service import get_application_org_id
 
     return await get_application_org_id(session, app_id)

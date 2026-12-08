@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { approvePiPayment, completePiPayment, simulateDevPayment } from '../api/paymentsApi';
-import { getPortalDirectory } from '../api/reportingApi';
+import { getPortalDirectory, nominateCommunityApp } from '../api/reportingApi';
 import {
   DonutBreakdownChart,
   HorizontalBarChart,
   RadialProgressRing,
 } from '../components/AnalyticsCharts';
 import EmptyState, { ErrorBanner, LoadingState } from '../components/EmptyState';
+import PiSignInButton from '../components/PiSignInButton';
 import { ensurePiSdkInitialized, isPiBrowserRuntime, useAuth } from '../context/AuthContext';
 
 const BOOST_AMOUNT_PI = 1;
@@ -41,10 +42,18 @@ export default function EcosystemDirectoryPage() {
   const [directory, setDirectory] = useState(null);
   const [search, setSearch] = useState('');
   const [proOnly, setProOnly] = useState(false);
+  const [claimFilter, setClaimFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [boostingId, setBoostingId] = useState('');
   const [boostNotice, setBoostNotice] = useState('');
+  const [showNominateForm, setShowNominateForm] = useState(false);
+  const [nomName, setNomName] = useState('');
+  const [nomUrl, setNomUrl] = useState('');
+  const [nomDesc, setNomDesc] = useState('');
+  const [nominating, setNominating] = useState(false);
+  const [nomError, setNomError] = useState(null);
+  const [nominatedApp, setNominatedApp] = useState(null);
 
   const loadDirectory = useCallback(async () => {
     setLoading(true);
@@ -147,12 +156,42 @@ export default function EcosystemDirectoryPage() {
     setError('Open inside Pi Browser to send a Pi Priority Boost.');
   };
 
+  const handleNominateSubmit = async (event) => {
+    event.preventDefault();
+    setNominating(true);
+    setNomError(null);
+    setNominatedApp(null);
+    try {
+      const created = await nominateCommunityApp({
+        name: nomName.trim(),
+        pi_app_url: nomUrl.trim() || null,
+        description: nomDesc.trim(),
+      });
+      setNominatedApp(created);
+      setNomName('');
+      setNomUrl('');
+      setNomDesc('');
+      setShowNominateForm(false);
+      await loadDirectory();
+    } catch (err) {
+      setNomError(err.message || 'Unable to nominate this Pi app.');
+    } finally {
+      setNominating(false);
+    }
+  };
+
   if (loading) {
     return <LoadingState message="Loading Pi Ecosystem Reliability Directory..." />;
   }
 
   const apps = (directory?.apps || []).filter((app) => {
     if (proOnly && app.plan !== 'pro') {
+      return false;
+    }
+    if (claimFilter === 'claimed' && app.is_claimed === false) {
+      return false;
+    }
+    if (claimFilter === 'unclaimed' && app.is_claimed !== false) {
       return false;
     }
     if (search.trim()) {
@@ -214,10 +253,106 @@ export default function EcosystemDirectoryPage() {
               Hunter ranks.
             </p>
           </div>
-          <Link to="/onboarding" className="ui-btn-primary text-xs px-4">
-            + Register Your Pi App
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowNominateForm((prev) => !prev)}
+              className="ui-btn-secondary text-xs px-3.5"
+            >
+              {showNominateForm ? 'Close Nominate Form' : '+ Nominate Any Pi App'}
+            </button>
+            <Link to="/onboarding" className="ui-btn-primary text-xs px-4">
+              + Register Your Pi App
+            </Link>
+          </div>
         </div>
+
+        {showNominateForm && (
+          <div className="rounded-2xl border border-brand-200 bg-white p-4 space-y-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Nominate an Unclaimed Pi Ecosystem App
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Add any PiNet or Pi app so Pioneers can report bugs right away—its developer can
+                  claim it anytime.
+                </p>
+              </div>
+              <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                Community Tracked
+              </span>
+            </div>
+
+            {!user ? (
+              <div className="space-y-2.5 pt-1">
+                <p className="text-xs font-medium text-slate-700">
+                  Sign in with your Pi account to nominate an ecosystem app:
+                </p>
+                <PiSignInButton label="Sign in with Pi to Nominate" />
+              </div>
+            ) : (
+              <form onSubmit={handleNominateSubmit} className="space-y-3">
+                <ErrorBanner message={nomError} />
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={150}
+                    aria-label="Pi App Name"
+                    placeholder="App name (e.g. PiMap Explorer)"
+                    value={nomName}
+                    onChange={(e) => setNomName(e.target.value)}
+                    className="ui-input"
+                  />
+                  <input
+                    type="url"
+                    maxLength={500}
+                    aria-label="Pi App URL"
+                    placeholder="https://app.pinet.com (optional)"
+                    value={nomUrl}
+                    onChange={(e) => setNomUrl(e.target.value)}
+                    className="ui-input"
+                  />
+                  <input
+                    type="text"
+                    maxLength={500}
+                    aria-label="App Description"
+                    placeholder="What does this Pi app do?"
+                    value={nomDesc}
+                    onChange={(e) => setNomDesc(e.target.value)}
+                    className="ui-input"
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={nominating}
+                    className="ui-btn-primary text-xs px-4"
+                  >
+                    {nominating ? 'Adding to Directory...' : 'Add Unclaimed Pi App'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+
+        {nominatedApp && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+            <span>
+              <strong>{nominatedApp.name}</strong> is now live in the Ecosystem Directory! Pioneers
+              can submit issues &amp; status updates immediately.
+            </span>
+            <Link
+              to={`/report/${nominatedApp.reporting_slug}`}
+              className="font-bold text-emerald-800 hover:underline"
+            >
+              Open Live Pulse &amp; Report →
+            </Link>
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-2.5">
           <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
@@ -289,24 +424,51 @@ export default function EcosystemDirectoryPage() {
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-8 space-y-4">
-          <div className="ui-card p-4 flex flex-wrap items-center gap-3">
-            <input
-              type="search"
-              aria-label="Search Pi apps"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Pi apps..."
-              className="ui-input flex-1 min-w-[200px]"
-            />
-            <label className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs font-semibold text-slate-700 cursor-pointer">
+          <div className="ui-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
               <input
-                type="checkbox"
-                checked={proOnly}
-                onChange={(e) => setProOnly(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-brand-600"
+                type="search"
+                aria-label="Search Pi apps"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search Pi apps..."
+                className="ui-input flex-1 min-w-[200px]"
               />
-              <span>PRO Verified Only</span>
-            </label>
+              <label className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={proOnly}
+                  onChange={(e) => setProOnly(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-brand-600"
+                />
+                <span>PRO Verified Only</span>
+              </label>
+            </div>
+
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label="App status filter"
+            >
+              {[
+                { key: 'all', label: 'All Apps' },
+                { key: 'claimed', label: 'Developer Claimed' },
+                { key: 'unclaimed', label: 'Community Tracked (Unclaimed)' },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setClaimFilter(opt.key)}
+                  className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold border transition ${
+                    claimFilter === opt.key
+                      ? 'bg-brand-50 border-brand-300 text-brand-700'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {apps.length === 0 ? (
@@ -333,6 +495,11 @@ export default function EcosystemDirectoryPage() {
                             {app.plan === 'pro' && (
                               <span className="rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
                                 PRO
+                              </span>
+                            )}
+                            {app.is_claimed === false && (
+                              <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                                Unclaimed
                               </span>
                             )}
                           </div>
@@ -380,14 +547,23 @@ export default function EcosystemDirectoryPage() {
                       >
                         Live Pulse &amp; Report
                       </Link>
-                      <button
-                        type="button"
-                        disabled={boostingId === app.id}
-                        onClick={() => handleBoostApp(app)}
-                        className="ui-btn-secondary text-xs px-3"
-                      >
-                        {boostingId === app.id ? 'Boosting...' : `Boost (${BOOST_AMOUNT_PI} π)`}
-                      </button>
+                      {app.is_claimed === false ? (
+                        <Link
+                          to={`/report/${app.reporting_slug}?claim=1`}
+                          className="ui-btn-secondary text-xs px-3"
+                        >
+                          Claim App →
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={boostingId === app.id}
+                          onClick={() => handleBoostApp(app)}
+                          className="ui-btn-secondary text-xs px-3"
+                        >
+                          {boostingId === app.id ? 'Boosting...' : `Boost (${BOOST_AMOUNT_PI} π)`}
+                        </button>
+                      )}
                     </div>
                   </article>
                 );

@@ -80,7 +80,7 @@ class AppPublic(BaseModel):
     """Registered application representation including generated reporting URL."""
 
     id: UUID
-    organization_id: UUID
+    organization_id: UUID | None
     name: str
     description: str
     app_identifier: str
@@ -88,5 +88,20 @@ class AppPublic(BaseModel):
     reporting_url: str
     pi_app_url: str | None
     is_active: bool
+    is_claimed: bool = True
     settings: dict[str, Any]
     created_at: datetime
+
+
+class AppNominateRequest(BaseModel):
+    """Pioneer submission payload to track an unclaimed Pi app in the directory."""
+
+    name: str = Field(min_length=2, max_length=150)
+    pi_app_url: str | None = Field(default=None, max_length=500)
+    description: str = Field(default="", max_length=500)
+
+
+class AppClaimRequest(BaseModel):
+    """Developer request payload to claim an unclaimed community-tracked Pi app."""
+
+    organization_id: UUID

@@ -206,6 +206,16 @@ Fetch minimal public metadata required to render an application's Reporting Port
 Public Ecosystem Health Directory returning active Pi applications (`health_status`, resolution rates), recent `live_pulse` reliability events, and `top_bug_hunters` with Hunter tier badges (`Bronze Scout`, `Silver Sentinel`, `Gold Guardian`).
 - **Auth:** Public
 
+### `POST /api/v1/portal/nominate`
+Nominate an unclaimed Pi ecosystem application so Pioneers can track its health and submit reports immediately (cold-start community mode).
+- **Auth:** Authenticated Pioneer (Rate-limited)
+- **Request:** `{ "name": "PiNet Explorer", "pi_app_url": "https://explorer.pinet.com", "description": "..." }`
+
+### `POST /api/v1/apps/{app_id}/claim`
+Attach an unclaimed community-tracked Pi application (`is_claimed == false`) to a developer organization (`owner | admin`), writing an `audit_logs` entry.
+- **Auth:** Authenticated Org `owner | admin`
+- **Errors:** `404 APP_NOT_FOUND`, `409 APP_ALREADY_CLAIMED`, `403 FORBIDDEN_ORG_ACCESS`
+
 ### `GET /api/v1/portal/{reporting_slug}/pulse`
 Fetch live DownDetector health status (`operational | degraded | critical`) and public-safe known incidents (`viewer_has_voted` populated when signed in) for `/report/:slug`.
 - **Auth:** Public / Optional Pi Session

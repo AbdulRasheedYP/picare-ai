@@ -25,6 +25,7 @@ class PortalAppPublic(BaseModel):
     description: str
     reporting_slug: str
     is_active: bool
+    is_claimed: bool = True
     allowed_categories: list[str] = Field(default_factory=list)
 
 
@@ -132,6 +133,7 @@ class DirectoryAppCard(BaseModel):
     reporting_slug: str
     pi_app_url: str | None
     plan: str
+    is_claimed: bool = True
     health_status: str = "operational"
     total_reports: int
     open_incidents: int
@@ -201,6 +203,7 @@ class AppPulseResponse(BaseModel):
     application_name: str
     description: str
     reporting_slug: str
+    is_claimed: bool = True
     health_status: str
     open_incidents_count: int
     resolved_incidents_count: int

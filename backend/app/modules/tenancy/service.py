@@ -1,5 +1,6 @@
 """tenancy.service: Organization, RBAC membership, and application management."""
 
+import re
 from datetime import UTC, datetime, timedelta
 from secrets import token_hex
 from typing import Any, cast
@@ -18,7 +19,9 @@ from app.modules.identity.contracts import (
 from app.modules.tenancy.contracts import AppContextDTO, DirectoryAppDTO, PublicPortalAppDTO
 from app.modules.tenancy.models import Application, Organization, OrganizationMember
 from app.modules.tenancy.schemas import (
+    AppClaimRequest,
     AppCreateRequest,
+    AppNominateRequest,
     AppPublic,
     AppUpdateRequest,
     MemberInviteRequest,
@@ -63,6 +66,7 @@ def _to_app_public(app: Application, settings: Settings) -> AppPublic:
         reporting_url=_build_reporting_url(app.reporting_slug, settings),
         pi_app_url=app.pi_app_url,
         is_active=app.is_active,
+        is_claimed=True if app.is_claimed is None else app.is_claimed,
         settings=app.settings or dict(DEFAULT_APP_SETTINGS),
         created_at=app.created_at,
     )
@@ -119,6 +123,13 @@ async def authorize_app_access(
             status_code=status.HTTP_404_NOT_FOUND,
         )
 
+    if app.organization_id is None or app.is_claimed is False:
+        raise AppError(
+            code="FORBIDDEN_APP_ACCESS",
+            message="This community-tracked app has not been claimed by an organization yet.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
     member_result = await session.execute(
         select(OrganizationMember).where(
             OrganizationMember.organization_id == app.organization_id,
@@ -166,6 +177,7 @@ async def fetch_public_portal_app(
         reporting_slug=app.reporting_slug,
         is_active=app.is_active,
         allowed_categories=categories,
+        is_claimed=True if app.is_claimed is None else app.is_claimed,
     )
 
 
@@ -482,6 +494,7 @@ async def create_application(
         reporting_slug=payload.reporting_slug,
         pi_app_url=payload.pi_app_url.strip() if payload.pi_app_url else None,
         is_active=True,
+        is_claimed=True,
         settings=dict(DEFAULT_APP_SETTINGS),
     )
     session.add(app)
@@ -615,8 +628,8 @@ async def upgrade_organization_plan_to_pro(
 async def get_application_org_id(
     session: AsyncSession,
     app_id: UUID,
-) -> UUID:
-    """Resolve organization_id for an existing application or raise 404."""
+) -> UUID | None:
+    """Resolve organization_id for an existing application (None if unclaimed) or raise 404."""
     result = await session.execute(select(Application).where(Application.id == app_id))
     app = result.scalar_one_or_none()
     if app is None:
@@ -632,12 +645,12 @@ async def fetch_active_directory_apps(
     session: AsyncSession,
     limit: int = 50,
 ) -> list[DirectoryAppDTO]:
-    """Fetch active applications and their org plans for the Ecosystem Directory."""
+    """Fetch active applications (claimed & community-tracked) for the Directory."""
     from app.modules.tenancy.contracts import DirectoryAppDTO
 
     stmt = (
         select(Application, Organization.plan)
-        .join(Organization, Organization.id == Application.organization_id)
+        .outerjoin(Organization, Organization.id == Application.organization_id)
         .where(Application.is_active.is_(True))
         .order_by(Application.created_at.desc())
         .limit(limit)
@@ -652,6 +665,92 @@ async def fetch_active_directory_apps(
             reporting_slug=app.reporting_slug,
             pi_app_url=app.pi_app_url,
             plan=plan or "free",
+            is_claimed=True if app.is_claimed is None else app.is_claimed,
         )
         for app, plan in rows
     ]
+
+
+def _slugify_app_name(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower().strip()).strip("-")
+    return slug[:80] if slug else "pi-app"
+
+
+async def nominate_community_app(
+    session: AsyncSession,
+    payload: AppNominateRequest,
+    nominator_user_id: UUID,
+    settings: Settings,
+) -> AppPublic:
+    """Allow any authenticated Pioneer to nominate an unclaimed Pi app for tracking."""
+    base_slug = _slugify_app_name(payload.name)
+    candidate_slug = base_slug
+    existing = await session.execute(
+        select(Application.id).where(Application.reporting_slug == candidate_slug)
+    )
+    if existing.scalar_one_or_none() is not None:
+        candidate_slug = f"{base_slug[:70]}-{token_hex(2)}"
+
+    clean_desc = payload.description.strip() or (
+        "Community-tracked Pi application. Developer: claim this workspace to view AI triage."
+    )
+    app = Application(
+        organization_id=None,
+        name=payload.name.strip(),
+        description=clean_desc,
+        app_identifier=f"comm_{token_hex(5)}",
+        reporting_slug=candidate_slug,
+        pi_app_url=payload.pi_app_url.strip() if payload.pi_app_url else None,
+        is_active=True,
+        is_claimed=False,
+        nominated_by_user_id=nominator_user_id,
+        settings=dict(DEFAULT_APP_SETTINGS),
+    )
+    session.add(app)
+    await session.commit()
+    await session.refresh(app)
+    return _to_app_public(app, settings)
+
+
+async def claim_community_app(
+    session: AsyncSession,
+    app_id: UUID,
+    payload: AppClaimRequest,
+    caller_user_id: UUID,
+    settings: Settings,
+) -> AppPublic:
+    """Attach an unclaimed community-tracked Pi app to a developer organization."""
+    await _require_org_role(session, payload.organization_id, caller_user_id, ADMIN_ROLES)
+
+    result = await session.execute(select(Application).where(Application.id == app_id))
+    app = result.scalar_one_or_none()
+    if app is None:
+        raise AppError(
+            code="APP_NOT_FOUND",
+            message="Application not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    if app.is_claimed:
+        raise AppError(
+            code="APP_ALREADY_CLAIMED",
+            message="This application has already been claimed by an organization.",
+            status_code=status.HTTP_409_CONFLICT,
+        )
+
+    app.organization_id = payload.organization_id
+    app.is_claimed = True
+    await record_audit_event(
+        session,
+        AuditEventInput(
+            organization_id=payload.organization_id,
+            application_id=app.id,
+            actor_user_id=caller_user_id,
+            action="application.claimed",
+            target_type="application",
+            target_id=app.id,
+            metadata={"reporting_slug": app.reporting_slug},
+        ),
+    )
+    await session.commit()
+    await session.refresh(app)
+    return _to_app_public(app, settings)

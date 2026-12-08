@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getPortalApp, getPortalPulse, voteIncidentMeToo } from '../api/reportingApi';
+import { claimCommunityApp, createOrganization, listOrganizations } from '../api/tenancyApi';
 import { RadialProgressRing, StackedHealthBar } from '../components/AnalyticsCharts';
 import { ErrorBanner, LoadingState } from '../components/EmptyState';
 import PiSignInButton from '../components/PiSignInButton';
@@ -33,7 +34,9 @@ const HEALTH_META = {
 
 export default function ReportingPortalPage() {
   const { reportingSlug } = useParams();
-  const { user, loading: authLoading } = useAuth();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user, loading: authLoading, refreshSession } = useAuth();
   const [portalApp, setPortalApp] = useState(null);
   const [pulse, setPulse] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -42,6 +45,12 @@ export default function ReportingPortalPage() {
   const [votingId, setVotingId] = useState('');
   const [showAllIncidents, setShowAllIncidents] = useState(false);
   const [submittedResult, setSubmittedResult] = useState(null);
+  const [showClaimPanel, setShowClaimPanel] = useState(searchParams.get('claim') === '1');
+  const [claimOrgs, setClaimOrgs] = useState([]);
+  const [claimOrgId, setClaimOrgId] = useState('');
+  const [newOrgName, setNewOrgName] = useState('');
+  const [claiming, setClaiming] = useState(false);
+  const [claimError, setClaimError] = useState(null);
 
   const loadPortal = useCallback(async () => {
     if (!reportingSlug) {
@@ -70,6 +79,58 @@ export default function ReportingPortalPage() {
   useEffect(() => {
     loadPortal();
   }, [loadPortal]);
+
+  useEffect(() => {
+    if (!showClaimPanel || !user) {
+      return;
+    }
+    listOrganizations()
+      .then((list) => {
+        const eligible = (list || []).filter((o) => o.role === 'owner' || o.role === 'admin');
+        setClaimOrgs(eligible);
+        if (eligible.length > 0 && !claimOrgId) {
+          setClaimOrgId(eligible[0].id);
+        }
+      })
+      .catch(() => {
+        setClaimOrgs([]);
+      });
+  }, [showClaimPanel, user, claimOrgId]);
+
+  const handleClaimApp = async (event) => {
+    event.preventDefault();
+    if (!portalApp) {
+      return;
+    }
+    setClaiming(true);
+    setClaimError(null);
+    try {
+      let targetOrgId = claimOrgId;
+      if (!targetOrgId) {
+        const cleanOrg = newOrgName.trim();
+        if (cleanOrg.length < 2) {
+          throw new Error('Enter an organization or studio name to claim this app.');
+        }
+        const slug = cleanOrg
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 60);
+        const createdOrg = await createOrganization({
+          name: cleanOrg,
+          slug: slug || `studio-${Date.now()}`,
+        });
+        targetOrgId = createdOrg.id;
+      }
+      const claimed = await claimCommunityApp(portalApp.application_id, targetOrgId);
+      await refreshSession({ silent: true });
+      navigate(`/apps/${claimed.id}/dashboard`);
+    } catch (err) {
+      setClaimError(err.message || 'Unable to claim this application.');
+    } finally {
+      setClaiming(false);
+    }
+  };
 
   const handleMeToo = async (incidentId) => {
     if (!user) {
@@ -175,6 +236,110 @@ export default function ReportingPortalPage() {
           </div>
         )}
       </header>
+
+      {portalApp.is_claimed === false && (
+        <section className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-bold uppercase text-indigo-800">
+                  Community Tracked · Unclaimed
+                </span>
+                <p className="text-xs font-bold text-slate-900">
+                  Are you the developer of {portalApp.name}?
+                </p>
+              </div>
+              <p className="text-xs text-slate-600">
+                Claim this app to unlock your private AI Triage Dashboard and manage reported bugs.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowClaimPanel((prev) => !prev)}
+              className="ui-btn-primary text-xs px-4"
+            >
+              {showClaimPanel ? 'Hide Claim Panel' : 'Claim Developer Dashboard →'}
+            </button>
+          </div>
+
+          {showClaimPanel && (
+            <div className="rounded-xl border border-indigo-200 bg-white p-4 space-y-3">
+              {!user ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-slate-700">
+                    Sign in with Pi first to attach this app to your developer workspace:
+                  </p>
+                  <PiSignInButton label="Sign in with Pi to Claim" />
+                </div>
+              ) : (
+                <form onSubmit={handleClaimApp} className="space-y-3">
+                  <ErrorBanner message={claimError} />
+                  {claimOrgs.length > 0 ? (
+                    <div className="flex flex-wrap items-end gap-2.5">
+                      <div className="flex-1 min-w-[200px]">
+                        <label
+                          htmlFor="claim-org-select"
+                          className="block text-xs font-semibold text-slate-700"
+                        >
+                          Claim into Organization
+                        </label>
+                        <select
+                          id="claim-org-select"
+                          value={claimOrgId}
+                          onChange={(e) => setClaimOrgId(e.target.value)}
+                          className="ui-input mt-1"
+                        >
+                          {claimOrgs.map((org) => (
+                            <option key={org.id} value={org.id}>
+                              {org.name} ({org.role})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={claiming}
+                        className="ui-btn-primary text-xs px-4"
+                      >
+                        {claiming ? 'Claiming Workspace...' : 'Confirm & Open Dashboard →'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-end gap-2.5">
+                      <div className="flex-1 min-w-[200px]">
+                        <label
+                          htmlFor="claim-new-org"
+                          className="block text-xs font-semibold text-slate-700"
+                        >
+                          Create Studio / Organization Name
+                        </label>
+                        <input
+                          id="claim-new-org"
+                          type="text"
+                          required
+                          minLength={2}
+                          maxLength={150}
+                          placeholder="e.g. PiNet Official Team"
+                          value={newOrgName}
+                          onChange={(e) => setNewOrgName(e.target.value)}
+                          className="ui-input mt-1"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={claiming}
+                        className="ui-btn-primary text-xs px-4"
+                      >
+                        {claiming ? 'Claiming...' : 'Create Org & Claim App →'}
+                      </button>
+                    </div>
+                  )}
+                </form>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 min-w-0">

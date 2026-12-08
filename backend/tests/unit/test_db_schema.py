@@ -63,4 +63,4 @@ def test_alembic_initial_migration_loads() -> None:
     cfg.set_main_option("script_location", str(backend_root / "alembic"))
     script = ScriptDirectory.from_config(cfg)
     head = script.get_current_head()
-    assert head == "0003_incident_votes_and_pulse"
+    assert head == "0004_community_unclaimed_apps"

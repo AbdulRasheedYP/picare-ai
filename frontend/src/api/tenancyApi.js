@@ -50,3 +50,10 @@ export function updateApplication(appId, payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function claimCommunityApp(appId, organizationId) {
+  return apiRequest(`/apps/${appId}/claim`, {
+    method: 'POST',
+    body: JSON.stringify({ organization_id: organizationId }),
+  });
+}

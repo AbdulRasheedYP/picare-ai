@@ -90,6 +90,18 @@ describe('Pi Ecosystem Reliability Directory', () => {
             json: async () => ({ id: 'p1', status: 'completed', txid: 'tx_boost_abc' }),
           };
         }
+        if (target.endsWith('/portal/nominate') && options.method === 'POST') {
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              id: 'app_nom_1',
+              name: 'PiMap Explorer',
+              reporting_slug: 'pimap-explorer',
+              is_claimed: false,
+            }),
+          };
+        }
         return { ok: false, status: 404, json: async () => ({}) };
       }),
     );
@@ -115,6 +127,20 @@ describe('Pi Ecosystem Reliability Directory', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/sent 1 π priority boost to pimart checkout/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ nominate any pi app/i }));
+    fireEvent.change(screen.getByLabelText(/pi app name/i), {
+      target: { value: 'PiMap Explorer' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add unclaimed pi app/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/pimap explorer/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /open live pulse & report/i })).toHaveAttribute(
+        'href',
+        '/report/pimap-explorer',
+      );
     });
   });
 });

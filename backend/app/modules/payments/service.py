@@ -65,7 +65,7 @@ async def _validate_payment_target(
     application_id: UUID | None,
     amount_pi: Decimal,
     caller_user_id: UUID,
-) -> tuple[UUID, UUID | None]:
+) -> tuple[UUID | None, UUID | None]:
     if payment_type == "org_pro_upgrade":
         if organization_id is None:
             raise AppError(
@@ -144,18 +144,22 @@ async def approve_pi_payment(
     session.add(record)
     await session.flush()
 
-    await record_audit_event(
-        session,
-        AuditEventInput(
-            organization_id=org_id,
-            application_id=app_id,
-            actor_user_id=caller_user_id,
-            action="payment.approved",
-            target_type="pi_payment",
-            target_id=record.id,
-            metadata={"pi_payment_id": record.pi_payment_id, "amount_pi": str(record.amount_pi)},
-        ),
-    )
+    if org_id is not None:
+        await record_audit_event(
+            session,
+            AuditEventInput(
+                organization_id=org_id,
+                application_id=app_id,
+                actor_user_id=caller_user_id,
+                action="payment.approved",
+                target_type="pi_payment",
+                target_id=record.id,
+                metadata={
+                    "pi_payment_id": record.pi_payment_id,
+                    "amount_pi": str(record.amount_pi),
+                },
+            ),
+        )
 
     await session.commit()
     await session.refresh(record)
@@ -255,22 +259,23 @@ async def simulate_dev_payment(
     if payload.payment_type == "org_pro_upgrade" and org_id is not None:
         await activate_org_pro_plan(session, org_id, duration_days=30)
 
-    await record_audit_event(
-        session,
-        AuditEventInput(
-            organization_id=org_id,
-            application_id=app_id,
-            actor_user_id=caller_user_id,
-            action="payment.completed",
-            target_type="pi_payment",
-            target_id=record.id,
-            metadata={
-                "pi_payment_id": record.pi_payment_id,
-                "txid": record.txid,
-                "dev_simulated": True,
-            },
-        ),
-    )
+    if org_id is not None:
+        await record_audit_event(
+            session,
+            AuditEventInput(
+                organization_id=org_id,
+                application_id=app_id,
+                actor_user_id=caller_user_id,
+                action="payment.completed",
+                target_type="pi_payment",
+                target_id=record.id,
+                metadata={
+                    "pi_payment_id": record.pi_payment_id,
+                    "txid": record.txid,
+                    "dev_simulated": True,
+                },
+            ),
+        )
 
     await session.commit()
     await session.refresh(record)

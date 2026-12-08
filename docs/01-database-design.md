@@ -287,6 +287,9 @@ CREATE INDEX ix_pi_payments_payer ON pi_payments (payer_user_id, created_at);
 CREATE INDEX ix_pi_payments_org ON pi_payments (organization_id, created_at);
 ```
 
+### 3.4 `applications`
+Supports claimed developer applications (`is_claimed = TRUE`, linked to `organizations.id`) and community-nominated unclaimed Pi apps (`is_claimed = FALSE`, `organization_id IS NULL`, `nominated_by_user_id` set).
+
 ### 3.9 `incident_votes` (Pioneer "Me Too" Confirmations)
 ```sql
 CREATE TABLE incident_votes (

@@ -84,6 +84,7 @@ async def get_portal_app_metadata(
         description=app_dto.description,
         reporting_slug=app_dto.reporting_slug,
         is_active=app_dto.is_active,
+        is_claimed=app_dto.is_claimed,
         allowed_categories=app_dto.allowed_categories,
     )
 
@@ -891,6 +892,7 @@ async def get_ecosystem_directory(session: AsyncSession) -> DirectoryResponse:
                 reporting_slug=app.reporting_slug,
                 pi_app_url=app.pi_app_url,
                 plan=app.plan,
+                is_claimed=app.is_claimed,
                 health_status=health_map.get(app.id, "operational"),
                 total_reports=reports_per_app.get(app.id, 0),
                 open_incidents=open_cnt,
@@ -969,6 +971,7 @@ async def get_app_pulse_board(
         application_name=app_meta.name,
         description=app_meta.description,
         reporting_slug=app_meta.reporting_slug,
+        is_claimed=app_meta.is_claimed,
         health_status=health_status,
         open_incidents_count=open_cnt,
         resolved_incidents_count=resolved_cnt,

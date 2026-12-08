@@ -25,23 +25,101 @@ async def _get_or_create_user(pi_uid: str, pi_username: str, session: AsyncSessi
     return user
 
 
+async def _seed_unclaimed_community_apps(session: AsyncSession, pioneer: User) -> None:
+    existing_comm = (
+        await session.execute(
+            select(Application).where(Application.reporting_slug == "pinet-explorer")
+        )
+    ).scalar_one_or_none()
+    if existing_comm is not None:
+        return
+
+    app_pinet = Application(
+        organization_id=None,
+        name="PiNet App Explorer",
+        description="Official PiNet web directory and decentralized Pi app gateway.",
+        app_identifier="comm_pinet01",
+        reporting_slug="pinet-explorer",
+        pi_app_url="https://explorer.pinet.com",
+        is_active=True,
+        is_claimed=False,
+        nominated_by_user_id=pioneer.id,
+        settings={"allowed_categories": ["auth", "performance", "ui_ux", "other"]},
+    )
+    app_fireside = Application(
+        organization_id=None,
+        name="Fireside Social Forum",
+        description="Web3 Pi community forum powered by Pi Fire tokens.",
+        app_identifier="comm_fireside02",
+        reporting_slug="fireside-forum",
+        pi_app_url="https://fireside.pinet.com",
+        is_active=True,
+        is_claimed=False,
+        nominated_by_user_id=pioneer.id,
+        settings={"allowed_categories": ["payment", "crash", "ui_ux", "other"]},
+    )
+    session.add(app_pinet)
+    session.add(app_fireside)
+    await session.flush()
+
+    inc_pinet = Incident(
+        application_id=app_pinet.id,
+        title="Deep-link redirects stall when returning from Pi Browser",
+        summary="Some Pioneers see a blank screen when switching back to PiNet gateway.",
+        category="auth",
+        severity="high",
+        severity_overridden=False,
+        status="reported",
+        report_count=1,
+        estimated_affected_users=4,
+    )
+    session.add(inc_pinet)
+    await session.flush()
+
+    rep_pinet = IssueReport(
+        application_id=app_pinet.id,
+        incident_id=inc_pinet.id,
+        reporter_user_id=pioneer.id,
+        tracking_ref="PIC-2026-900010",
+        title="PiNet blank tab on Android Pi Browser resume",
+        description="Returning from Pi auth callback occasionally leaves gateway white.",
+        category="auth",
+        ai_status="completed",
+        duplicate_review_status="none",
+        status="reported",
+    )
+    session.add(rep_pinet)
+    await session.flush()
+    session.add(
+        IncidentVote(
+            application_id=app_pinet.id,
+            incident_id=inc_pinet.id,
+            user_id=pioneer.id,
+        )
+    )
+
+
 async def seed_demo_data() -> None:
     """Populate showcase Pi apps, duplicate incident clusters, AI plans, and Pi payment."""
     session_factory = get_session_factory()
     now = datetime.now(UTC)
 
     async with session_factory() as session:
+        pioneer_default = await _get_or_create_user("demo_pi_maya", "pioneer_maya", session)
+        await _seed_unclaimed_community_apps(session, pioneer_default)
+
         existing = (
             await session.execute(
                 select(Application).where(Application.reporting_slug == "pimart-checkout")
             )
         ).scalar_one_or_none()
         if existing is not None:
-            print("Demo data already present (pimart-checkout). Skipping seed.")
+            await session.commit()
+            print("Demo data synced cleanly (including unclaimed community apps).")
             return
 
         dev_user = await _get_or_create_user("dev_picare_demo_dev", "picare_demo_dev", session)
-        pioneer_1 = await _get_or_create_user("demo_pi_maya", "pioneer_maya", session)
+        pioneer_1 = pioneer_default
         pioneer_2 = await _get_or_create_user("demo_pi_arjun", "pioneer_arjun", session)
 
         org_mart = Organization(

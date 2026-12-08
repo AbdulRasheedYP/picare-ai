@@ -9,6 +9,13 @@ export function getPortalDirectory() {
   return apiRequest('/portal/directory');
 }
 
+export function nominateCommunityApp(payload) {
+  return apiRequest('/portal/nominate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getPortalApp(reportingSlug) {
   return apiRequest(`/portal/${encodeURIComponent(reportingSlug)}`);
 }
