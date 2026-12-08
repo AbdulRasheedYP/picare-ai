@@ -2,6 +2,8 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import { AuthProvider } from './context/AuthContext';
 import AppSettingsPage from './pages/AppSettingsPage';
+import DeveloperDashboardPage from './pages/DeveloperDashboardPage';
+import IncidentWorkspacePage from './pages/IncidentWorkspacePage';
 import LandingPage from './pages/LandingPage';
 import MyReportsPage from './pages/MyReportsPage';
 import OnboardingPage from './pages/OnboardingPage';
@@ -16,6 +18,8 @@ export function AppRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/apps/:appId/settings" element={<AppSettingsPage />} />
+        <Route path="/apps/:appId/dashboard" element={<DeveloperDashboardPage />} />
+        <Route path="/apps/:appId/incidents/:incidentId" element={<IncidentWorkspacePage />} />
         <Route path="/report/:reportingSlug" element={<ReportingPortalPage />} />
         <Route path="/my-reports" element={<MyReportsPage />} />
         <Route path="/track/:trackingRef" element={<TrackReportPage />} />
