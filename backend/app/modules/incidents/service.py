@@ -278,6 +278,7 @@ async def insert_new_incident(
         summary=summary,
         category=category,
         severity=severity,
+        severity_overridden=False,
         status=status_value,
         report_count=1,
         estimated_affected_users=1,
