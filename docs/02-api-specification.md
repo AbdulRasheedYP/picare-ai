@@ -372,7 +372,29 @@ Resolve an uncertain duplicate match (`confirm`, `merge_into`, or `split_new`).
 
 ---
 
-## 6. System Health (`/api/v1/health`)
+## 6. Module: `payments` (`/api/v1/payments`)
+
+### `GET /api/v1/payments/plans`
+List Free and Pro workspace tiers priced in Pi.
+- **Auth:** Public
+
+### `POST /api/v1/payments/approve`
+Server-side approval step called when Pi SDK invokes `onReadyForServerApproval`.
+- **Auth:** Authenticated (`owner | admin | developer` for `org_pro_upgrade`; existing app for `priority_bug_boost`)
+- **Request:** `{ "payment_id": "...", "payment_type": "org_pro_upgrade", "organization_id": "...", "amount_pi": 5.0, "memo": "..." }`
+
+### `POST /api/v1/payments/complete`
+Server-side completion step verifying blockchain `txid` via Pi `/v2/payments/{id}/complete` and activating `plan = 'pro'` (`30` days).
+- **Auth:** Authenticated (`payer_user_id == current_user.id`)
+- **Request:** `{ "payment_id": "...", "txid": "..." }`
+
+### `GET /api/v1/payments/history`
+List the authenticated Pioneer's verified Pi payment receipts.
+- **Auth:** Authenticated
+
+---
+
+## 7. System Health (`/api/v1/health`)
 
 ### `GET /api/v1/health`
 - **Auth:** Public
