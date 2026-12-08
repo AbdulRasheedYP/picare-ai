@@ -40,7 +40,7 @@ async def seed_demo_data() -> None:
             print("Demo data already present (pimart-checkout). Skipping seed.")
             return
 
-        dev_user = await _get_or_create_user("demo_pi_dev", "picare_demo_dev", session)
+        dev_user = await _get_or_create_user("dev_picare_demo_dev", "picare_demo_dev", session)
         pioneer_1 = await _get_or_create_user("demo_pi_maya", "pioneer_maya", session)
         pioneer_2 = await _get_or_create_user("demo_pi_arjun", "pioneer_arjun", session)
 

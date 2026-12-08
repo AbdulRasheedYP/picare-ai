@@ -7,6 +7,25 @@ const AuthContext = createContext(null);
 const DEV_MOCK_ENABLED =
   import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_MOCK_AUTH === 'true';
 
+export function isPiBrowserRuntime() {
+  return (
+    typeof navigator !== 'undefined' &&
+    (/PiBrowser/i.test(navigator.userAgent) ||
+      (typeof window !== 'undefined' && window.self !== window.top))
+  );
+}
+
+export function ensurePiSdkInitialized() {
+  if (typeof window === 'undefined' || !window.Pi || typeof window.Pi.init !== 'function') {
+    return false;
+  }
+  window.Pi.init({
+    version: '2.0',
+    sandbox: import.meta.env.VITE_PI_SANDBOX === 'true',
+  });
+  return true;
+}
+
 async function handleIncompletePaymentFound(payment) {
   if (!payment?.identifier || !payment?.transaction?.txid) {
     return;
@@ -45,14 +64,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const insidePiBrowser =
-      typeof navigator !== 'undefined' &&
-      (/PiBrowser/i.test(navigator.userAgent) || window.self !== window.top);
-    if (insidePiBrowser && window.Pi && typeof window.Pi.init === 'function') {
-      window.Pi.init({
-        version: '2.0',
-        sandbox: import.meta.env.VITE_PI_SANDBOX === 'true',
-      });
+    if (isPiBrowserRuntime()) {
+      ensurePiSdkInitialized();
     }
     refreshSession();
   }, [refreshSession]);
@@ -65,12 +78,7 @@ export function AuthProvider({ children }) {
       throw new Error(msg);
     }
     try {
-      if (typeof window.Pi.init === 'function') {
-        window.Pi.init({
-          version: '2.0',
-          sandbox: import.meta.env.VITE_PI_SANDBOX === 'true',
-        });
-      }
+      ensurePiSdkInitialized();
       const authResult = await window.Pi.authenticate(
         ['username', 'payments'],
         handleIncompletePaymentFound,
@@ -105,9 +113,14 @@ export function AuthProvider({ children }) {
   );
 
   const signOut = useCallback(async () => {
-    await logout();
-    setUser(null);
-    setOrganizations([]);
+    try {
+      await logout();
+    } catch {
+      // Ignore abort/network errors during rapid client navigation
+    } finally {
+      setUser(null);
+      setOrganizations([]);
+    }
   }, []);
 
   return (

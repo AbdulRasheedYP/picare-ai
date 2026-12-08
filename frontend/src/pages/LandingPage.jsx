@@ -157,7 +157,7 @@ function AuthenticatedHomeHub({ user }) {
                 aria-label="Switch active organization"
                 value={selectedOrgId}
                 onChange={(e) => handleOrgSwitch(e.target.value)}
-                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold"
+                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold leading-snug"
               >
                 {orgs.map((org) => (
                   <option key={org.id} value={org.id}>

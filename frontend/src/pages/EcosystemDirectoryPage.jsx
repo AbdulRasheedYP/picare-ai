@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { approvePiPayment, completePiPayment, simulateDevPayment } from '../api/paymentsApi';
 import { getPortalDirectory } from '../api/reportingApi';
 import EmptyState, { ErrorBanner, LoadingState } from '../components/EmptyState';
-import { useAuth } from '../context/AuthContext';
+import { ensurePiSdkInitialized, isPiBrowserRuntime, useAuth } from '../context/AuthContext';
 
 const BOOST_AMOUNT_PI = 1;
 
@@ -43,45 +43,57 @@ export default function EcosystemDirectoryPage() {
     setError(null);
     setBoostNotice('');
 
-    if (typeof window !== 'undefined' && typeof window.Pi?.createPayment === 'function') {
-      window.Pi.createPayment(
-        {
-          amount: BOOST_AMOUNT_PI,
-          memo: `Priority Bug Boost for ${app.name}`,
-          metadata: { payment_type: 'priority_bug_boost', application_id: app.id },
-        },
-        {
-          onReadyForServerApproval: async (paymentId) => {
-            try {
-              await approvePiPayment({
-                payment_id: paymentId,
-                payment_type: 'priority_bug_boost',
-                application_id: app.id,
-                amount_pi: BOOST_AMOUNT_PI,
-                memo: `Priority Bug Boost for ${app.name}`,
-              });
-            } catch (err) {
-              setError(err.message || 'Boost approval failed.');
-              setBoostingId('');
-            }
-          },
-          onReadyForServerCompletion: async (paymentId, txid) => {
-            try {
-              await completePiPayment({ payment_id: paymentId, txid });
-              setBoostNotice(`Sent ${BOOST_AMOUNT_PI} π Priority Boost to ${app.name}!`);
-            } catch (err) {
-              setError(err.message || 'Boost completion failed.');
-            } finally {
-              setBoostingId('');
-            }
-          },
-          onCancel: () => setBoostingId(''),
-          onError: (err) => {
-            setError(err?.message || 'Pi payment failed.');
-            setBoostingId('');
-          },
-        },
-      );
+    const hasPiPayments =
+      typeof window !== 'undefined' && typeof window.Pi?.createPayment === 'function';
+    const canUsePiSdk = hasPiPayments && (isPiBrowserRuntime() || import.meta.env.MODE === 'test');
+
+    if (canUsePiSdk) {
+      try {
+        ensurePiSdkInitialized();
+        await Promise.resolve(
+          window.Pi.createPayment(
+            {
+              amount: BOOST_AMOUNT_PI,
+              memo: `Priority Bug Boost for ${app.name}`,
+              metadata: { payment_type: 'priority_bug_boost', application_id: app.id },
+            },
+            {
+              onReadyForServerApproval: async (paymentId) => {
+                try {
+                  await approvePiPayment({
+                    payment_id: paymentId,
+                    payment_type: 'priority_bug_boost',
+                    application_id: app.id,
+                    amount_pi: BOOST_AMOUNT_PI,
+                    memo: `Priority Bug Boost for ${app.name}`,
+                  });
+                } catch (err) {
+                  setError(err.message || 'Boost approval failed.');
+                  setBoostingId('');
+                }
+              },
+              onReadyForServerCompletion: async (paymentId, txid) => {
+                try {
+                  await completePiPayment({ payment_id: paymentId, txid });
+                  setBoostNotice(`Sent ${BOOST_AMOUNT_PI} π Priority Boost to ${app.name}!`);
+                } catch (err) {
+                  setError(err.message || 'Boost completion failed.');
+                } finally {
+                  setBoostingId('');
+                }
+              },
+              onCancel: () => setBoostingId(''),
+              onError: (err) => {
+                setError(err?.message || 'Pi payment failed.');
+                setBoostingId('');
+              },
+            },
+          ),
+        );
+      } catch (err) {
+        setError(err?.message || 'Pi payment initialization failed.');
+        setBoostingId('');
+      }
       return;
     }
 

@@ -6,7 +6,7 @@ import {
   simulateDevPayment,
 } from '../../api/paymentsApi';
 import { ErrorBanner } from '../../components/EmptyState';
-import { useAuth } from '../../context/AuthContext';
+import { ensurePiSdkInitialized, isPiBrowserRuntime, useAuth } from '../../context/AuthContext';
 
 const PRO_PRICE_PI = 5;
 
@@ -37,61 +37,70 @@ export default function PiProUpgradeCard({
 
   const hasPiPayments =
     typeof window !== 'undefined' && typeof window.Pi?.createPayment === 'function';
+  const canUsePiSdk = hasPiPayments && (isPiBrowserRuntime() || import.meta.env.MODE === 'test');
   const isPro = currentPlan === 'pro';
 
-  const handleRealPiPayment = () => {
+  const handleRealPiPayment = async () => {
     setProcessing(true);
     setError(null);
     setSuccessMsg('');
 
-    window.Pi.createPayment(
-      {
-        amount: PRO_PRICE_PI,
-        memo: `PiCare Pro Workspace Upgrade (${organizationName || 'Org'})`,
-        metadata: {
-          payment_type: 'org_pro_upgrade',
-          organization_id: organizationId,
-        },
-      },
-      {
-        onReadyForServerApproval: async (paymentId) => {
-          try {
-            await approvePiPayment({
-              payment_id: paymentId,
+    try {
+      ensurePiSdkInitialized();
+      await Promise.resolve(
+        window.Pi.createPayment(
+          {
+            amount: PRO_PRICE_PI,
+            memo: `PiCare Pro Workspace Upgrade (${organizationName || 'Org'})`,
+            metadata: {
               payment_type: 'org_pro_upgrade',
               organization_id: organizationId,
-              amount_pi: PRO_PRICE_PI,
-              memo: `PiCare Pro Workspace Upgrade (${organizationName || 'Org'})`,
-              metadata_json: { organization_id: organizationId },
-            });
-          } catch (err) {
-            setError(err.message || 'Server approval failed.');
-            setProcessing(false);
-          }
-        },
-        onReadyForServerCompletion: async (paymentId, txid) => {
-          try {
-            await completePiPayment({ payment_id: paymentId, txid });
-            setSuccessMsg('Payment verified on Pi Blockchain! Organization upgraded to Pro.');
-            await refreshSession({ silent: true });
-            await loadHistory();
-            onUpgraded?.();
-          } catch (err) {
-            setError(err.message || 'Payment completion failed.');
-          } finally {
-            setProcessing(false);
-          }
-        },
-        onCancel: () => {
-          setProcessing(false);
-          setError('Pi payment was cancelled.');
-        },
-        onError: (err) => {
-          setProcessing(false);
-          setError(err?.message || 'Pi SDK payment error occurred.');
-        },
-      },
-    );
+            },
+          },
+          {
+            onReadyForServerApproval: async (paymentId) => {
+              try {
+                await approvePiPayment({
+                  payment_id: paymentId,
+                  payment_type: 'org_pro_upgrade',
+                  organization_id: organizationId,
+                  amount_pi: PRO_PRICE_PI,
+                  memo: `PiCare Pro Workspace Upgrade (${organizationName || 'Org'})`,
+                  metadata_json: { organization_id: organizationId },
+                });
+              } catch (err) {
+                setError(err.message || 'Server approval failed.');
+                setProcessing(false);
+              }
+            },
+            onReadyForServerCompletion: async (paymentId, txid) => {
+              try {
+                await completePiPayment({ payment_id: paymentId, txid });
+                setSuccessMsg('Payment verified on Pi Blockchain! Organization upgraded to Pro.');
+                await refreshSession({ silent: true });
+                await loadHistory();
+                onUpgraded?.();
+              } catch (err) {
+                setError(err.message || 'Payment completion failed.');
+              } finally {
+                setProcessing(false);
+              }
+            },
+            onCancel: () => {
+              setProcessing(false);
+              setError('Pi payment was cancelled.');
+            },
+            onError: (err) => {
+              setProcessing(false);
+              setError(err?.message || 'Pi SDK payment error occurred.');
+            },
+          },
+        ),
+      );
+    } catch (err) {
+      setProcessing(false);
+      setError(err?.message || 'Pi SDK payment initialization failed.');
+    }
   };
 
   const handleDevSimulate = async () => {
@@ -152,7 +161,7 @@ export default function PiProUpgradeCard({
       )}
 
       <div className="flex flex-wrap items-center gap-2.5">
-        {hasPiPayments && (
+        {canUsePiSdk && (
           <button
             type="button"
             disabled={processing}
@@ -167,7 +176,7 @@ export default function PiProUpgradeCard({
           </button>
         )}
 
-        {!hasPiPayments && devMockEnabled && (
+        {!canUsePiSdk && devMockEnabled && (
           <button
             type="button"
             disabled={processing}
@@ -178,7 +187,7 @@ export default function PiProUpgradeCard({
           </button>
         )}
 
-        {!hasPiPayments && !devMockEnabled && (
+        {!canUsePiSdk && !devMockEnabled && (
           <p className="text-xs text-slate-500">Open inside Pi Browser to complete Pi Payments.</p>
         )}
       </div>

@@ -25,15 +25,15 @@ export function AppCard({ app }) {
   };
 
   return (
-    <div className="ui-card p-5 space-y-4 flex flex-col justify-between transition hover:shadow-elevated">
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">{app.name}</h3>
-            <p className="text-xs font-mono text-slate-500 mt-0.5">{app.app_identifier}</p>
+    <div className="ui-card min-w-0 overflow-hidden p-5 space-y-4 flex flex-col justify-between transition hover:shadow-elevated">
+      <div className="space-y-3 min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-base font-bold text-slate-900 break-words">{app.name}</h3>
+            <p className="text-xs font-mono text-slate-500 mt-0.5 truncate">{app.app_identifier}</p>
           </div>
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
               app.is_active
                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                 : 'bg-slate-100 text-slate-600 border border-slate-200'
@@ -50,18 +50,18 @@ export function AppCard({ app }) {
 
         {app.description && <p className="text-sm text-slate-600">{app.description}</p>}
 
-        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
+        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5 min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Customer Reporting Portal Link
           </p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <code className="flex-1 min-w-0 truncate text-xs font-mono text-slate-800">
               {app.reporting_url}
             </code>
             <button
               type="button"
               onClick={handleCopy}
-              className="min-h-[44px] px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+              className="min-h-[44px] shrink-0 px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
             >
               {copied ? 'Copied!' : 'Copy Link'}
             </button>
@@ -69,14 +69,23 @@ export function AppCard({ app }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 pt-1">
-        <Link to={`/apps/${app.id}/dashboard`} className="ui-btn-primary text-xs px-4 flex-1">
+      <div className="flex flex-wrap gap-2 pt-1 min-w-0">
+        <Link
+          to={`/apps/${app.id}/dashboard`}
+          className="ui-btn-primary text-xs px-4 w-full sm:w-auto sm:flex-1"
+        >
           Open Dashboard
         </Link>
-        <Link to={`/report/${app.reporting_slug}`} className="ui-btn-secondary text-xs px-3.5">
+        <Link
+          to={`/report/${app.reporting_slug}`}
+          className="ui-btn-secondary text-xs px-3.5 flex-1 sm:flex-initial text-center"
+        >
           Preview Portal
         </Link>
-        <Link to={`/apps/${app.id}/settings`} className="ui-btn-secondary text-xs px-3.5">
+        <Link
+          to={`/apps/${app.id}/settings`}
+          className="ui-btn-secondary text-xs px-3.5 flex-1 sm:flex-initial text-center"
+        >
           Settings
         </Link>
       </div>
