@@ -28,6 +28,8 @@ class OrgPublic(BaseModel):
     name: str
     slug: str
     role: OrgRole
+    plan: str = "free"
+    pro_expires_at: datetime | None = None
     created_at: datetime
 
 

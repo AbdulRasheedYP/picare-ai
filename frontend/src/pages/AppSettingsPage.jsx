@@ -4,6 +4,7 @@ import { getApplication, updateApplication } from '../api/tenancyApi';
 import { ErrorBanner, LoadingState } from '../components/EmptyState';
 import PiSignInButton from '../components/PiSignInButton';
 import { useAuth } from '../context/AuthContext';
+import PiProUpgradeCard from '../features/onboarding/PiProUpgradeCard';
 import TeamMembersPanel from '../features/onboarding/TeamMembersPanel';
 
 export default function AppSettingsPage() {
@@ -186,6 +187,12 @@ export default function AppSettingsPage() {
           </button>
         )}
       </form>
+
+      <PiProUpgradeCard
+        organizationId={app.organization_id}
+        organizationName={orgMembership?.name}
+        currentPlan={orgMembership?.plan || 'free'}
+      />
 
       <TeamMembersPanel organizationId={app.organization_id} callerRole={callerRole} />
     </div>

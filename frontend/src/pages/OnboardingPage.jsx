@@ -6,6 +6,7 @@ import PiSignInButton from '../components/PiSignInButton';
 import { useAuth } from '../context/AuthContext';
 import AppSetupCard, { AppCard } from '../features/onboarding/AppSetupCard';
 import OrgSetupForm from '../features/onboarding/OrgSetupForm';
+import PiProUpgradeCard from '../features/onboarding/PiProUpgradeCard';
 
 const WIZARD_STEPS = [
   { id: 1, title: 'Sign In', desc: 'Pi Identity' },
@@ -476,6 +477,15 @@ export default function OnboardingPage() {
                     <AppCard key={app.id} app={app} />
                   ))}
                 </div>
+              )}
+
+              {selectedOrg && (
+                <PiProUpgradeCard
+                  organizationId={selectedOrg.id}
+                  organizationName={selectedOrg.name}
+                  currentPlan={selectedOrg.plan || 'free'}
+                  onUpgraded={loadOrganizations}
+                />
               )}
             </section>
           )}

@@ -85,6 +85,7 @@ source_modules = [
     "app.modules.incidents",
     "app.modules.intelligence",
     "app.modules.audit",
+    "app.modules.payments",
 ]
 forbidden_modules = [
     "app.modules.identity.models",
@@ -93,6 +94,7 @@ forbidden_modules = [
     "app.modules.incidents.models",
     "app.modules.intelligence.models",
     "app.modules.audit.models",
+    "app.modules.payments.models",
 ]
 allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "none"

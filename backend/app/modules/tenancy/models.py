@@ -41,6 +41,10 @@ class Organization(Base):
         ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=False,
     )
+    plan: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="free", server_default="free"
+    )
+    pro_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

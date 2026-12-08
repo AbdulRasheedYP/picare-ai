@@ -19,6 +19,7 @@ EXPECTED_TABLES = {
     "report_followups",
     "ai_investigations",
     "audit_logs",
+    "pi_payments",
 }
 
 ISOLATED_TABLES = {
@@ -32,7 +33,7 @@ ISOLATED_TABLES = {
 
 
 def test_all_expected_tables_registered() -> None:
-    """All 10 schema tables must be registered onto Base.metadata."""
+    """All 11 schema tables must be registered onto Base.metadata."""
     assert set(Base.metadata.tables.keys()) == EXPECTED_TABLES
 
 
@@ -54,10 +55,10 @@ def test_vector_columns_have_768_dimensions() -> None:
 
 
 def test_alembic_initial_migration_loads() -> None:
-    """Alembic script directory must resolve 0001_initial_schema cleanly."""
+    """Alembic script directory must resolve latest migration head cleanly."""
     backend_root = Path(__file__).resolve().parents[2]
     cfg = Config(str(backend_root / "alembic.ini"))
     cfg.set_main_option("script_location", str(backend_root / "alembic"))
     script = ScriptDirectory.from_config(cfg)
     head = script.get_current_head()
-    assert head == "0001_initial_schema"
+    assert head == "0002_pi_payments_and_pro_plans"

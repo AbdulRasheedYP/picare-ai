@@ -261,6 +261,32 @@ CREATE INDEX idx_audit_org_created ON audit_logs (organization_id, created_at DE
 CREATE INDEX idx_audit_app_created ON audit_logs (application_id, created_at DESC);
 ```
 
+### 3.8 `pi_payments` (Pi Network Payments & Workspace Upgrades)
+```sql
+ALTER TABLE organizations
+    ADD COLUMN plan VARCHAR(20) NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
+    ADD COLUMN pro_expires_at TIMESTAMPTZ;
+
+CREATE TABLE pi_payments (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    pi_payment_id   VARCHAR(128) NOT NULL UNIQUE,
+    payer_user_id   UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
+    application_id  UUID REFERENCES applications(id) ON DELETE SET NULL,
+    payment_type    VARCHAR(40) NOT NULL CHECK (payment_type IN ('org_pro_upgrade', 'priority_bug_boost')),
+    amount_pi       NUMERIC(18, 7) NOT NULL CHECK (amount_pi > 0),
+    memo            VARCHAR(255) NOT NULL,
+    status          VARCHAR(30) NOT NULL DEFAULT 'created' CHECK (status IN ('created', 'approved', 'completed', 'cancelled', 'failed')),
+    txid            VARCHAR(128),
+    metadata_json   JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX ix_pi_payments_payer ON pi_payments (payer_user_id, created_at);
+CREATE INDEX ix_pi_payments_org ON pi_payments (organization_id, created_at);
+```
+
 ---
 
 ## 4. Key Query Patterns

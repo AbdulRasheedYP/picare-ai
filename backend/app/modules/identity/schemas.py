@@ -35,6 +35,7 @@ class OrganizationSummary(BaseModel):
     name: str
     slug: str
     role: str
+    plan: str = "free"
 
 
 class AuthLoginResponse(BaseModel):

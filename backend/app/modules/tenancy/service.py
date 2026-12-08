@@ -1,5 +1,6 @@
 """tenancy.service: Organization, RBAC membership, and application management."""
 
+from datetime import UTC, datetime, timedelta
 from secrets import token_hex
 from typing import Any, cast
 from uuid import UUID
@@ -201,6 +202,7 @@ async def fetch_user_org_summaries(
             name=org.name,
             slug=org.slug,
             role=role,
+            plan=getattr(org, "plan", "free") or "free",
         )
         for org, role in rows
     ]
@@ -224,6 +226,7 @@ async def create_organization(
         name=payload.name.strip(),
         slug=payload.slug,
         owner_user_id=user_id,
+        plan="free",
     )
     session.add(org)
     await session.flush()
@@ -255,6 +258,8 @@ async def create_organization(
         name=org.name,
         slug=org.slug,
         role="owner",
+        plan=getattr(org, "plan", "free") or "free",
+        pro_expires_at=getattr(org, "pro_expires_at", None),
         created_at=org.created_at,
     )
 
@@ -274,6 +279,8 @@ async def list_user_organizations(session: AsyncSession, user_id: UUID) -> list[
             name=org.name,
             slug=org.slug,
             role=cast(OrgRole, role),
+            plan=getattr(org, "plan", "free") or "free",
+            pro_expires_at=getattr(org, "pro_expires_at", None),
             created_at=org.created_at,
         )
         for org, role in rows
@@ -573,3 +580,49 @@ async def update_application(
     await session.commit()
     await session.refresh(app)
     return _to_app_public(app, settings)
+
+
+async def verify_org_member_for_payment(
+    session: AsyncSession,
+    org_id: UUID,
+    user_id: UUID,
+) -> str:
+    """Confirm user is owner/admin/developer of organization before upgrading plan."""
+    member = await _require_org_role(session, org_id, user_id, {"owner", "admin", "developer"})
+    return member.role
+
+
+async def upgrade_organization_plan_to_pro(
+    session: AsyncSession,
+    org_id: UUID,
+    duration_days: int = 30,
+) -> None:
+    """Set organization plan='pro' and extend pro_expires_at safely."""
+    result = await session.execute(select(Organization).where(Organization.id == org_id))
+    org = result.scalar_one_or_none()
+    if org is None:
+        raise AppError(
+            code="ORG_NOT_FOUND",
+            message="Organization not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    now = datetime.now(UTC)
+    base_time = org.pro_expires_at if org.pro_expires_at and org.pro_expires_at > now else now
+    org.plan = "pro"
+    org.pro_expires_at = base_time + timedelta(days=duration_days)
+
+
+async def get_application_org_id(
+    session: AsyncSession,
+    app_id: UUID,
+) -> UUID:
+    """Resolve organization_id for an existing application or raise 404."""
+    result = await session.execute(select(Application).where(Application.id == app_id))
+    app = result.scalar_one_or_none()
+    if app is None:
+        raise AppError(
+            code="APP_NOT_FOUND",
+            message="Application not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    return app.organization_id
