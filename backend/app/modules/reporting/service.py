@@ -12,7 +12,11 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.incidents.contracts import get_incident_tracking_summary
-from app.modules.reporting.contracts import ReportSubmittedEvent
+from app.modules.reporting.contracts import (
+    AttachmentForAIDTO,
+    ReportForAIDTO,
+    ReportSubmittedEvent,
+)
 from app.modules.reporting.media import build_attachment_storage_key, validate_and_sanitize_image
 from app.modules.reporting.models import IssueReport, ReportAttachment, ReportFollowup
 from app.modules.reporting.schemas import (
@@ -413,3 +417,100 @@ async def add_customer_followup(
     await session.commit()
     await session.refresh(followup)
     return FollowupPublic.model_validate(followup)
+
+
+async def fetch_report_for_ai(
+    session: AsyncSession,
+    report_id: UUID,
+    application_id: UUID,
+) -> ReportForAIDTO | None:
+    """Fetch a single report + its attachment keys scoped strictly to application_id."""
+    result = await session.execute(
+        select(IssueReport).where(
+            IssueReport.id == report_id,
+            IssueReport.application_id == application_id,
+        )
+    )
+    report = result.scalar_one_or_none()
+    if report is None:
+        return None
+
+    att_rows = (
+        (
+            await session.execute(
+                select(ReportAttachment).where(
+                    ReportAttachment.report_id == report.id,
+                    ReportAttachment.application_id == application_id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return ReportForAIDTO(
+        id=report.id,
+        application_id=report.application_id,
+        reporter_user_id=report.reporter_user_id,
+        title=report.title,
+        description=report.description,
+        category=report.category,
+        steps_to_reproduce=report.steps_to_reproduce,
+        device_browser_info=report.device_browser_info,
+        attachments=[
+            AttachmentForAIDTO(id=a.id, storage_key=a.storage_key, mime_type=a.mime_type)
+            for a in att_rows
+        ],
+    )
+
+
+async def count_incident_distinct_reporters(
+    session: AsyncSession,
+    incident_id: UUID,
+    application_id: UUID,
+) -> int:
+    """Count distinct reporter_user_id values linked to an incident."""
+    result = await session.execute(
+        select(func.count(func.distinct(IssueReport.reporter_user_id))).where(
+            IssueReport.incident_id == incident_id,
+            IssueReport.application_id == application_id,
+        )
+    )
+    return int(result.scalar() or 0)
+
+
+async def apply_report_ai_state(
+    session: AsyncSession,
+    report_id: UUID,
+    application_id: UUID,
+    ai_status: str,
+    report_status: str | None = None,
+    incident_id: UUID | None = None,
+    duplicate_confidence: float | None = None,
+    duplicate_review_status: str | None = None,
+    embedding: list[float] | None = None,
+    ai_error_message: str | None = None,
+) -> None:
+    """Update AI processing state fields on an application-scoped issue report."""
+    result = await session.execute(
+        select(IssueReport).where(
+            IssueReport.id == report_id,
+            IssueReport.application_id == application_id,
+        )
+    )
+    report = result.scalar_one_or_none()
+    if report is None:
+        return
+
+    report.ai_status = ai_status
+    if report_status is not None:
+        report.status = report_status
+    if incident_id is not None:
+        report.incident_id = incident_id
+    if duplicate_confidence is not None:
+        report.duplicate_confidence = duplicate_confidence
+    if duplicate_review_status is not None:
+        report.duplicate_review_status = duplicate_review_status
+    if embedding is not None:
+        report.embedding = embedding
+    if ai_error_message is not None:
+        report.ai_error_message = ai_error_message[:1000]

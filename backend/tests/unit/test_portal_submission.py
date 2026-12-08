@@ -24,6 +24,7 @@ from app.modules.reporting.models import IssueReport, ReportAttachment
 from app.modules.tenancy.models import Application
 from app.shared.config import Settings
 from app.shared.database import get_db_session
+from app.shared.events import EventBus
 from app.shared.rate_limit import rate_limiter
 from app.shared.storage import LocalStorageService
 
@@ -135,6 +136,7 @@ def portal_env(tmp_path: Path) -> tuple[FakePortalDB, Settings, Any, list[Report
         local_upload_dir=str(tmp_path),
     )
     app = create_app(settings)
+    app.state.event_bus = EventBus()
     session = db.build_session()
     published_events: list[ReportSubmittedEvent] = []
 
