@@ -107,3 +107,13 @@ async def create_new_incident_from_report(
         centroid_embedding=centroid_embedding,
         status_value=status_value,
     )
+
+
+async def get_directory_incident_stats(
+    session: AsyncSession,
+    app_ids: list[UUID],
+) -> dict[UUID, tuple[int, int]]:
+    """Return {app_id: (open_count, resolved_count)} strictly filtered to app_ids."""
+    from app.modules.incidents.service import fetch_directory_incident_stats
+
+    return await fetch_directory_incident_stats(session, app_ids)

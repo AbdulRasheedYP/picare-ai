@@ -11,7 +11,11 @@ from fastapi import status
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.incidents.contracts import get_incident_tracking_summary
+from app.modules.identity.contracts import lookup_users_by_ids
+from app.modules.incidents.contracts import (
+    get_directory_incident_stats,
+    get_incident_tracking_summary,
+)
 from app.modules.reporting.contracts import (
     AttachmentForAIDTO,
     FollowupForDashboardDTO,
@@ -23,6 +27,10 @@ from app.modules.reporting.media import build_attachment_storage_key, validate_a
 from app.modules.reporting.models import IssueReport, ReportAttachment, ReportFollowup
 from app.modules.reporting.schemas import (
     AttachmentLinkPublic,
+    BugHunterEntry,
+    DirectoryAppCard,
+    DirectoryResponse,
+    EcosystemSummary,
     FollowupCreateRequest,
     FollowupPublic,
     IncidentTrackingSummary,
@@ -37,6 +45,7 @@ from app.modules.tenancy.contracts import (
     PublicPortalAppDTO,
     get_app_by_slug,
     get_app_names_by_ids,
+    list_active_directory_apps,
 )
 from app.shared.config import Settings
 from app.shared.errors import AppError
@@ -819,3 +828,79 @@ async def fetch_incident_embeddings_and_reporters(
     embeddings = [[float(v) for v in r.embedding] for r in reports if r.embedding is not None]
     distinct_reporters = len({r.reporter_user_id for r in reports})
     return embeddings, distinct_reporters
+
+
+async def get_ecosystem_directory(session: AsyncSession) -> DirectoryResponse:
+    """Build public active app health cards and top bug-hunter Pioneer stats."""
+    apps = await list_active_directory_apps(session, limit=50)
+    if not apps:
+        return DirectoryResponse(
+            summary=EcosystemSummary(active_apps=0, total_reports=0, total_resolved_incidents=0),
+            apps=[],
+            top_bug_hunters=[],
+        )
+
+    app_ids = [app.id for app in apps]
+    reports = (
+        (await session.execute(select(IssueReport).where(IssueReport.application_id.in_(app_ids))))
+        .scalars()
+        .all()
+    )
+    inc_stats = await get_directory_incident_stats(session, app_ids)
+
+    reports_per_app: dict[UUID, int] = {}
+    hunter_totals: dict[UUID, list[int]] = {}
+    for rep in reports:
+        reports_per_app[rep.application_id] = reports_per_app.get(rep.application_id, 0) + 1
+        pair = hunter_totals.setdefault(rep.reporter_user_id, [0, 0])
+        pair[0] += 1
+        if rep.status in ("resolved", "verified", "closed"):
+            pair[1] += 1
+
+    app_cards: list[DirectoryAppCard] = []
+    total_resolved = 0
+    for app in apps:
+        open_cnt, resolved_cnt = inc_stats.get(app.id, (0, 0))
+        total_resolved += resolved_cnt
+        total_inc = open_cnt + resolved_cnt
+        rate = round((resolved_cnt / total_inc) * 100) if total_inc > 0 else 0
+        app_cards.append(
+            DirectoryAppCard(
+                id=app.id,
+                name=app.name,
+                description=app.description,
+                reporting_slug=app.reporting_slug,
+                pi_app_url=app.pi_app_url,
+                plan=app.plan,
+                total_reports=reports_per_app.get(app.id, 0),
+                open_incidents=open_cnt,
+                resolved_incidents=resolved_cnt,
+                resolution_rate_pct=rate,
+            )
+        )
+
+    app_cards.sort(key=lambda c: (c.plan == "pro", c.total_reports), reverse=True)
+
+    user_map = await lookup_users_by_ids(session, list(hunter_totals.keys()))
+    hunters: list[BugHunterEntry] = []
+    for uid, pair in hunter_totals.items():
+        if uid not in user_map:
+            continue
+        hunters.append(
+            BugHunterEntry(
+                pi_username=user_map[uid].pi_username,
+                total_reports=pair[0],
+                resolved_reports=pair[1],
+            )
+        )
+    hunters.sort(key=lambda h: (h.resolved_reports, h.total_reports), reverse=True)
+
+    return DirectoryResponse(
+        summary=EcosystemSummary(
+            active_apps=len(app_cards),
+            total_reports=len(reports),
+            total_resolved_incidents=total_resolved,
+        ),
+        apps=app_cards,
+        top_bug_hunters=hunters[:5],
+    )

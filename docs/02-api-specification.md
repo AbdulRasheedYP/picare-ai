@@ -182,6 +182,10 @@ Update application name, description, `pi_app_url`, `is_active`, or `settings`.
 
 ## 4. Module: `reporting` (`/api/v1/portal`, `/api/v1/reports`)
 
+### `GET /api/v1/portal/directory`
+Public Pi Ecosystem Health Directory returning active applications, aggregate resolution rates, and top Pioneer bug-hunter stats (`pi_username`, `total_reports`, `resolved_reports`).
+- **Auth:** Public
+
 ### `GET /api/v1/portal/{reporting_slug}`
 Fetch minimal public metadata required to render an application's Reporting Portal page.
 - **Auth:** Public (no sensitive org/user data returned)

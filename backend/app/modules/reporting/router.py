@@ -23,6 +23,7 @@ from app.modules.identity.contracts import (
     get_current_user,
 )
 from app.modules.reporting.schemas import (
+    DirectoryResponse,
     FollowupCreateRequest,
     FollowupPublic,
     MyReportsResponse,
@@ -34,6 +35,7 @@ from app.modules.reporting.schemas import (
 from app.modules.reporting.service import (
     add_customer_followup,
     dispatch_report_submitted,
+    get_ecosystem_directory,
     get_portal_app_metadata,
     get_tracked_report,
     list_my_reports,
@@ -70,6 +72,18 @@ def _get_client_ip(request: Request) -> str:
     if request.client and request.client.host:
         return request.client.host
     return "unknown"
+
+
+@router.get(
+    "/portal/directory",
+    response_model=DirectoryResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def get_ecosystem_directory_endpoint(
+    session: AsyncSession = Depends(get_db_session),
+) -> DirectoryResponse:
+    """List active Pi applications, reliability rates, and top Pioneer bug hunters."""
+    return await get_ecosystem_directory(session)
 
 
 @router.get(

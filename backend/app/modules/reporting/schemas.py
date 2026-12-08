@@ -121,3 +121,42 @@ class FollowupCreateRequest(BaseModel):
 
     message: str = Field(min_length=1, max_length=3000)
     confirm_resolved: bool = False
+
+
+class DirectoryAppCard(BaseModel):
+    """Public reliability card for an active Pi application in /portal/directory."""
+
+    id: UUID
+    name: str
+    description: str
+    reporting_slug: str
+    pi_app_url: str | None
+    plan: str
+    total_reports: int
+    open_incidents: int
+    resolved_incidents: int
+    resolution_rate_pct: int
+
+
+class BugHunterEntry(BaseModel):
+    """Top contributing Pioneer ranked by helpful bug reports."""
+
+    pi_username: str
+    total_reports: int
+    resolved_reports: int
+
+
+class EcosystemSummary(BaseModel):
+    """Platform-wide public metrics shown on /directory."""
+
+    active_apps: int
+    total_reports: int
+    total_resolved_incidents: int
+
+
+class DirectoryResponse(BaseModel):
+    """Public Ecosystem Health Directory payload for GET /api/v1/portal/directory."""
+
+    summary: EcosystemSummary
+    apps: list[DirectoryAppCard]
+    top_bug_hunters: list[BugHunterEntry]

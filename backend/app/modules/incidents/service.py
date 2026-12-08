@@ -689,3 +689,25 @@ async def resolve_duplicate_decision(
         incident_id=target_id,
         duplicate_review_status=review_status,
     )
+
+
+async def fetch_directory_incident_stats(
+    session: AsyncSession,
+    app_ids: list[UUID],
+) -> dict[UUID, tuple[int, int]]:
+    """Aggregate open vs resolved incident counts per active application."""
+    if not app_ids:
+        return {}
+    rows = (
+        (await session.execute(select(Incident).where(Incident.application_id.in_(app_ids))))
+        .scalars()
+        .all()
+    )
+    counts: dict[UUID, list[int]] = {aid: [0, 0] for aid in app_ids}
+    for inc in rows:
+        bucket = counts.setdefault(inc.application_id, [0, 0])
+        if inc.status in OPEN_INCIDENT_STATUSES:
+            bucket[0] += 1
+        elif inc.status in ("resolved", "verified", "closed"):
+            bucket[1] += 1
+    return {aid: (pair[0], pair[1]) for aid, pair in counts.items()}

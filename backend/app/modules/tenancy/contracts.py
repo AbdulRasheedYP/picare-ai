@@ -43,6 +43,19 @@ class PublicPortalAppDTO:
     allowed_categories: list[str]
 
 
+@dataclass(frozen=True, slots=True)
+class DirectoryAppDTO:
+    """Public application entry surfaced on the Ecosystem Health Directory."""
+
+    id: UUID
+    organization_id: UUID
+    name: str
+    description: str
+    reporting_slug: str
+    pi_app_url: str | None
+    plan: str
+
+
 def require_app_role(*allowed_roles: str) -> Callable[..., Awaitable[AppContextDTO]]:
     """FastAPI dependency enforcing membership and role for an application_id."""
     allowed_set = set(allowed_roles)
@@ -124,3 +137,13 @@ async def ensure_application_exists(
     from app.modules.tenancy.service import get_application_org_id
 
     return await get_application_org_id(session, app_id)
+
+
+async def list_active_directory_apps(
+    session: AsyncSession,
+    limit: int = 50,
+) -> list[DirectoryAppDTO]:
+    """List active applications joined with organization plan for the public directory."""
+    from app.modules.tenancy.service import fetch_active_directory_apps
+
+    return await fetch_active_directory_apps(session, limit)

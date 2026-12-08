@@ -15,7 +15,7 @@ from app.modules.identity.contracts import (
     lookup_user_by_pi_username,
     lookup_users_by_ids,
 )
-from app.modules.tenancy.contracts import AppContextDTO, PublicPortalAppDTO
+from app.modules.tenancy.contracts import AppContextDTO, DirectoryAppDTO, PublicPortalAppDTO
 from app.modules.tenancy.models import Application, Organization, OrganizationMember
 from app.modules.tenancy.schemas import (
     AppCreateRequest,
@@ -626,3 +626,32 @@ async def get_application_org_id(
             status_code=status.HTTP_404_NOT_FOUND,
         )
     return app.organization_id
+
+
+async def fetch_active_directory_apps(
+    session: AsyncSession,
+    limit: int = 50,
+) -> list[DirectoryAppDTO]:
+    """Fetch active applications and their org plans for the Ecosystem Directory."""
+    from app.modules.tenancy.contracts import DirectoryAppDTO
+
+    stmt = (
+        select(Application, Organization.plan)
+        .join(Organization, Organization.id == Application.organization_id)
+        .where(Application.is_active.is_(True))
+        .order_by(Application.created_at.desc())
+        .limit(limit)
+    )
+    rows = (await session.execute(stmt)).all()
+    return [
+        DirectoryAppDTO(
+            id=app.id,
+            organization_id=app.organization_id,
+            name=app.name,
+            description=app.description,
+            reporting_slug=app.reporting_slug,
+            pi_app_url=app.pi_app_url,
+            plan=plan or "free",
+        )
+        for app, plan in rows
+    ]
