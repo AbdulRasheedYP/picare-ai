@@ -1,10 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { fetchMe, loginDevMock, loginWithPi, logout } from '../api/authApi';
+import { completePiPayment } from '../api/paymentsApi';
 
 const AuthContext = createContext(null);
 
 const DEV_MOCK_ENABLED =
   import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_MOCK_AUTH === 'true';
+
+async function handleIncompletePaymentFound(payment) {
+  if (!payment?.identifier || !payment?.transaction?.txid) {
+    return;
+  }
+  try {
+    await completePiPayment({
+      payment_id: payment.identifier,
+      txid: payment.transaction.txid,
+    });
+  } catch {
+    // Ignore already-completed or unapproved incomplete payments cleanly
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -12,8 +27,10 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const refreshSession = useCallback(async () => {
-    setLoading(true);
+  const refreshSession = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await fetchMe();
@@ -45,7 +62,10 @@ export function AuthProvider({ children }) {
       throw new Error(msg);
     }
     try {
-      const authResult = await window.Pi.authenticate(['username'], () => {});
+      const authResult = await window.Pi.authenticate(
+        ['username', 'payments'],
+        handleIncompletePaymentFound,
+      );
       const data = await loginWithPi(authResult.accessToken);
       setUser(data.user);
       await refreshSession();
