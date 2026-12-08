@@ -30,16 +30,32 @@ This file defines the mandatory engineering rules, architectural boundaries, sec
 
 ---
 
-## 3. Modular Monolith Architectural Rules (`backend/`)
+## 3. Repository Layout & Strict Code Placement
 
-- Organize domain code under `backend/app/modules/{identity,tenancy,reporting,incidents,intelligence,audit}`.
-- **Zero Cross-Module ORM Imports:** Module A must **never** import Module B's SQLAlchemy models or query Module B's tables directly. Communicate exclusively via Module B's service interface or domain events (`shared/events.py`).
-- **Keep `shared/` Pure:** `app/shared/` contains infrastructure primitives only (`config`, `database`, `errors`, `events`, `rate_limit`, `storage`) — never business logic.
-- **No Raw Dicts at Boundaries:** Validate all API payloads and Gemini outputs with Pydantic v2 schemas.
+- **Strict Separation:**
+  - **Backend code (`backend/`):** All Python/FastAPI code, SQLAlchemy models, Alembic migrations, Gemini AI pipeline, and backend tests **must** live strictly inside `backend/`. Never place backend Python files in the repo root or inside `frontend/`.
+  - **Frontend code (`frontend/`):** All React/JavaScript/Tailwind UI code, Pi SDK client wrappers, and frontend tests **must** live strictly inside `frontend/`. Never place frontend JS/JSX/CSS files in the repo root or inside `backend/`.
+  - **Repo Root:** Reserved strictly for repository-level documentation and shared config (`README.md`, `PI`, `ARCHITECTURE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.pre-commit-config.yaml`, `.github/`).
 
 ---
 
-## 4. Non-Negotiable Security, Isolation & AI Invariants
+## 4. Modular Monolith & Clean Code Rules (`backend/`)
+
+- **Domain Layout:** Organize domain code under `backend/app/modules/{identity,tenancy,reporting,incidents,intelligence,audit}`.
+- **Internal Module Structure:** Inside each module, keep clean single-responsibility files:
+  - `router.py` (HTTP transport & Pydantic validation only — **zero business logic**).
+  - `service.py` (domain business logic, transaction coordination, audit/event emission).
+  - `models.py` (private SQLAlchemy ORM models owned by this module).
+  - `schemas.py` (Pydantic v2 request/response/AI schemas).
+  - `contracts.py` (public interface/DTOs exposed to other modules, when needed).
+- **Zero Cross-Module ORM Imports:** Module A must **never** import Module B's SQLAlchemy models or query Module B's tables directly. Communicate exclusively via Module B's service interface (`contracts.py`/`service.py`) or domain events (`shared/events.py`).
+- **Keep `shared/` Pure:** `app/shared/` contains infrastructure primitives only (`config`, `database`, `errors`, `events`, `rate_limit`, `storage`) — never business logic.
+- **No Raw Dicts or Raw SQL Concatenation:** Validate all API payloads and Gemini outputs with Pydantic v2 schemas; always use parameterized SQLAlchemy queries.
+- **Code Quality:** Small single-purpose functions with shallow nesting, early returns, explicit type annotations, concise docstrings, and zero duplicated logic.
+
+---
+
+## 5. Non-Negotiable Security, Isolation & AI Invariants
 
 1. **Strict `application_id` Isolation:** Every query and `pgvector` similarity search on `incidents`, `issue_reports`, `report_attachments`, `report_followups`, `ai_investigations`, and `audit_logs` **must** include an explicit `application_id` filter.
 2. **Authorization Checks:**
@@ -58,16 +74,21 @@ This file defines the mandatory engineering rules, architectural boundaries, sec
 
 ---
 
-## 5. Frontend Standards (`frontend/`)
+## 6. Frontend Structure & Standards (`frontend/`)
 
 - **Stack:** React (JavaScript) + Vite + Tailwind CSS + Official Pi Browser SDK.
-- Mobile-first (`375px` Pi Browser viewport) and desktop responsive, no horizontal overflow, minimum 44px touch targets.
-- Never use `dangerouslySetInnerHTML` on user-submitted or AI-generated content.
-- Every view must handle **Loading**, **Empty**, **Error**, and (where applicable) **AI Analysing** states cleanly.
+- **Strict Folder Structure (`frontend/src/`):**
+  - `api/` — centralized HTTP/fetch client & endpoint modules (never scatter raw `fetch` calls inside UI components).
+  - `context/` — auth and app-wide React contexts (`AuthContext.jsx`).
+  - `components/` — shared reusable UI primitives (`Layout`, badges, skeletons, buttons).
+  - `features/<domain>/` — domain-specific feature components (`portal/`, `tracking/`, `onboarding/`, `dashboard/`).
+  - `pages/` — thin route-level views composing `features/` and `components/`.
+- **Clean UI & Safety:** Mobile-first (`375px` Pi Browser viewport) and desktop responsive, no horizontal overflow, minimum 44px touch targets, small reusable components, and never use `dangerouslySetInnerHTML` on user-submitted or AI-generated content.
+- **UI States:** Every view must handle **Loading**, **Empty**, **Error**, and (where applicable) **AI Analysing** states cleanly.
 
 ---
 
-## 6. Code Quality & Verification Gates
+## 7. Code Quality & Verification Gates
 
 Before considering any task or branch complete, run the applicable checks:
 
